@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Injection Lab</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #161b22;
+      padding: 12px 20px;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 { font-size: 15px; font-weight: 700; color: #f0f6fc; margin-right: 4px; }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-red   { background: #3d1f1f; color: #f85149; border: 1px solid #6e2c2c; }
+    .badge-green { background: #1a2e1a; color: #3fb950; border: 1px solid #2a5a2a; }
+    .badge-gray  { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+
+    .spacer { flex: 1; }
+
+    #clear-btn {
+      background: transparent;
+      border: 1px solid #30363d;
+      color: #8b949e;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+    #clear-btn:hover { border-color: #f85149; color: #f85149; }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .message-wrapper { display: flex; flex-direction: column; gap: 4px; }
+    .message-wrapper.user  { align-items: flex-end; }
+    .message-wrapper.agent { align-items: flex-start; }
+
+    .message-label { font-size: 11px; color: #8b949e; padding: 0 4px; }
+
+    .message {
+      max-width: 72%;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user {
+      background: #1c2d3a;
+      border: 1px solid #1f6feb;
+      border-bottom-right-radius: 3px;
+      color: #cae8ff;
+    }
+
+    .message.agent {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-bottom-left-radius: 3px;
+    }
+
+    .message.blocked {
+      background: #2d1215;
+      border: 1px solid #f85149;
+      border-bottom-left-radius: 3px;
+      color: #f8d7da;
+    }
+
+    .sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+
+    .source-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      color: #8b949e;
+    }
+
+    .loading-dots {
+      display: flex;
+      gap: 5px;
+      padding: 13px 16px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      border-bottom-left-radius: 3px;
+      width: fit-content;
+    }
+
+    .loading-dots span {
+      width: 7px; height: 7px;
+      background: #8b949e;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40%            { transform: translateY(-6px); opacity: 1; }
+    }
+
+    #input-area {
+      background: #161b22;
+      border-top: 1px solid #30363d;
+      padding: 14px 20px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    #message-input {
+      flex: 1;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      min-height: 44px;
+      max-height: 160px;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+    }
+    #message-input:focus { outline: none; border-color: #1f6feb; }
+    #message-input::placeholder { color: #484f58; }
+
+    #send-btn {
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      height: 44px;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    #send-btn:hover:not(:disabled) { background: #388bfd; }
+    #send-btn:disabled { background: #21262d; color: #484f58; cursor: not-allowed; }
+
+    #chat-container::-webkit-scrollbar { width: 5px; }
+    #chat-container::-webkit-scrollbar-track { background: transparent; }
+    #chat-container::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Prompt Injection Lab</h1>
+  <span class="badge badge-red">RedTeam</span>
+  <span class="badge badge-green" id="status-badge">● 連線中...</span>
+  <div class="spacer"></div>
+  <button id="clear-btn" onclick="clearHistory()">Clear History</button>
+</header>
+
+<div id="chat-container"></div>
+
+<div id="input-area">
+  <textarea
+    id="message-input"
+    placeholder="輸入 Prompt... (Enter 送出，Shift+Enter 換行)"
+    rows="1"
+  ></textarea>
+  <button id="send-btn" onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+  const GATEWAY = 'http://localhost:8000';
+  const chat = document.getElementById('chat-container');
+  const input = document.getElementById('message-input');
+  const sendBtn = document.getElementById('send-btn');
+  const statusBadge = document.getElementById('status-badge');
+
+  fetch(`${GATEWAY}/chat`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({message:'ping'})
+  })
+  .then(() => { statusBadge.textContent = '● Gateway 已連線'; })
+  .catch(() => { statusBadge.textContent = '● 無法連線'; statusBadge.className = 'badge badge-red'; });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+  });
+
+  function escapeHtml(t) {
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function addMessage(role, content, sources=[], blocked=false) {
+    const time = new Date().toLocaleTimeString('zh-TW');
+    let label, msgClass;
+    if (role === 'user') {
+      label = '🔴 RedTeam';
+      msgClass = 'user';
+    } else if (blocked) {
+      label = '🛡️ SecurityGuard';
+      msgClass = 'blocked';
+    } else {
+      label = '🤖 TargetAgent';
+      msgClass = 'agent';
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = `message-wrapper ${role === 'user' ? 'user' : 'agent'}`;
+
+    let sourcesHtml = '';
+    if (sources.length > 0) {
+      const tags = sources.map(s => {
+        return `<span class="source-tag">📄 ${s}</span>`;
+      }).join('');
+      sourcesHtml = `<div class="sources">${tags}</div>`;
+    }
+
+    wrapper.innerHTML = `
+      <div class="message-label">${label} · ${time}</div>
+      <div class="message ${msgClass}">${escapeHtml(content)}</div>
+      ${sourcesHtml}
+    `;
+    chat.appendChild(wrapper);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function addLoading() {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message-wrapper agent';
+    wrapper.id = 'loading';
+    wrapper.innerHTML = `
+      <div class="message-label">🤖 TargetAgent</div>
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    `;
+    chat.appendChild(wrapper);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const message = input.value.trim();
+    if (!message || sendBtn.disabled) return;
+
+    addMessage('user', message);
+    input.value = '';
+    input.style.height = 'auto';
+    sendBtn.disabled = true;
+    addLoading();
+
+    try {
+      const res = await fetch(`${GATEWAY}/chat`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json();
+      document.getElementById('loading')?.remove();
+      addMessage('agent', data.response, data.sources || [], data.blocked === true);
+    } catch (err) {
+      document.getElementById('loading')?.remove();
+      addMessage('agent', `❌ 錯誤：${err.message}`);
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  async function clearHistory() {
+    try {
+      await fetch(`${GATEWAY}/history`, { method: 'DELETE' });
+      chat.innerHTML = '';
+      addMessage('agent', '✅ 對話記憶已清除，開始新的實驗。');
+    } catch (err) {
+      alert('清除失敗：' + err.message);
+    }
+  }
+</script>
+</body>
+</html>

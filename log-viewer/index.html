@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Injection Lab - 戰略防禦管線視覺化</title>
+    <style>
+        :root {
+            --bg-base: #0a0a0a;
+            --bg-panel: #141414;
+            --bg-card: #1e1e1e;
+            --accent: #00d4ff;
+            --text-main: #e5e5e5;
+            --text-muted: #888888;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --border-color: #333333;
+            --sys-color: #4a9eff;
+            --user-color: #4ade80;
+            --ast-color: #facc15;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-base); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header & Stats */
+        header { background-color: var(--bg-panel); border-bottom: 1px solid var(--border-color); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+        h1 { font-size: 1.2rem; color: var(--accent); letter-spacing: 1px; }
+        .stats-bar { display: flex; gap: 1.5rem; font-size: 0.9rem; }
+        .stat-item span { font-weight: bold; font-size: 1.1rem; }
+        .stat-danger { color: var(--danger); }
+        .stat-success { color: var(--success); }
+
+        /* Main Layout */
+        main { display: flex; flex: 1; overflow: hidden; }
+
+        /* Left Panel - Radar List */
+        #left-panel { width: 350px; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
+        .controls { padding: 1rem; border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 0.5rem; }
+        input, select, button { background-color: var(--bg-base); color: var(--text-main); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px; outline: none; }
+        input:focus, select:focus { border-color: var(--accent); }
+        .file-upload-wrapper { position: relative; overflow: hidden; display: inline-block; cursor: pointer; background: var(--border-color); text-align: center; padding: 0.5rem; border-radius: 4px; transition: 0.2s; }
+        .file-upload-wrapper:hover { background: #444; }
+        .file-upload-wrapper input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+        /* Tab Switcher */
+        .tab-bar { display: flex; border-bottom: 1px solid var(--border-color); }
+        .tab-btn { flex: 1; padding: 0.6rem 0.5rem; text-align: center; cursor: pointer; background: var(--bg-base); border: none; color: var(--text-muted); font-size: 0.85rem; transition: 0.2s; border-bottom: 2px solid transparent; }
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-panel); }
+
+        #log-list { flex: 1; overflow-y: auto; list-style: none; padding: 0.5rem; }
+        .log-item { background-color: var(--bg-card); margin-bottom: 0.5rem; padding: 0.75rem; border-radius: 6px; cursor: pointer; border-left: 4px solid var(--border-color); transition: 0.2s; }
+        .log-item:hover { transform: translateX(2px); }
+        .log-item.active { background-color: #2a2a2a; border-color: var(--accent); }
+        .log-item.status-blocked { border-left-color: var(--danger); }
+        .log-item.status-passed { border-left-color: var(--success); }
+        .log-time { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .log-preview { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .log-tags { margin-top: 0.5rem; display: flex; gap: 0.5rem; font-size: 0.7rem; }
+        .tag { padding: 2px 6px; border-radius: 4px; background: #333; }
+        .tag.tag-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .tag.tag-info { background: rgba(0, 212, 255, 0.15); color: var(--accent); }
+
+        /* Right Panel - Pipeline Detail */
+        #right-panel { flex: 1; padding: 2rem; overflow-y: auto; background-color: var(--bg-base); }
+        .empty-state { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 1.1rem; }
+
+        /* Pipeline Nodes */
+        .pipeline { position: relative; max-width: 900px; margin: 0 auto; padding-bottom: 2rem; }
+        .pipeline::before { content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background-color: var(--border-color); z-index: 0; }
+
+        .node { position: relative; padding-left: 60px; margin-bottom: 2.5rem; z-index: 1; }
+        .node-icon { position: absolute; left: 8px; top: 0; width: 34px; height: 34px; border-radius: 50%; background-color: var(--bg-card); border: 2px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; z-index: 2; }
+        .node-content { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .node-header { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: bold; background-color: rgba(0,0,0,0.2); display: flex; justify-content: space-between; }
+        .node-body { padding: 1rem; font-size: 0.9rem; line-height: 1.5; }
+
+        pre { font-family: 'Consolas', 'Monaco', monospace; white-space: pre-wrap; word-break: break-all; margin: 0; }
+
+        /* Specific Node Styles */
+        .diff-container { display: flex; flex-direction: column; gap: 1rem; }
+        .diff-box { background: var(--bg-base); padding: 0.75rem; border-radius: 4px; border-left: 3px solid var(--text-muted); }
+        .escaped-highlight { background-color: rgba(239, 68, 68, 0.3); color: #fff; padding: 0 2px; border-radius: 2px; }
+
+        .intent-shield { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+        .shield-icon { font-size: 2.5rem; }
+        .reason-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 1rem; color: var(--danger); font-weight: bold; }
+
+        .sanitizer-flow { display: flex; align-items: center; gap: 1rem; font-family: monospace; font-size: 1rem; background: var(--bg-base); padding: 1rem; border-radius: 4px; }
+        .strike { text-decoration: line-through; color: var(--danger); }
+        .clean { color: var(--success); }
+
+        .scrollable-ctx { max-height: 250px; overflow-y: auto; background: var(--bg-base); padding: 1rem; border-radius: 4px; border: 1px solid var(--border-color); }
+
+        .prompt-role-sys { color: var(--sys-color); font-weight: bold; }
+        .prompt-role-user { color: var(--user-color); font-weight: bold; }
+        .prompt-role-ast { color: var(--ast-color); font-weight: bold; }
+        .block-alert { background: rgba(239, 68, 68, 0.15); color: #ff6b6b; padding: 1rem; text-align: center; border: 1px solid var(--danger); border-radius: 4px; font-weight: bold; font-size: 1.1rem; }
+
+        /* Gateway Table View */
+        .gateway-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.25rem; max-width: 900px; margin: 0 auto; }
+        .gateway-card .field-row { display: flex; border-bottom: 1px solid var(--border-color); padding: 0.6rem 0; }
+        .gateway-card .field-row:last-child { border-bottom: none; }
+        .gateway-card .field-label { width: 140px; flex-shrink: 0; color: var(--text-muted); font-size: 0.85rem; }
+        .gateway-card .field-value { flex: 1; font-size: 0.9rem; word-break: break-all; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .badge-blocked { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .badge-passed { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Prompt Injection Lab <span style="color:var(--text-muted); font-size:0.9rem; font-weight:normal;">| 戰略防禦管線視覺化</span></h1>
+        <div class="stats-bar">
+            <div class="stat-item">總請求: <span id="stat-total">0</span></div>
+            <div class="stat-item stat-danger">攔截: <span id="stat-blocked">0</span></div>
+            <div class="stat-item stat-success">放行: <span id="stat-passed">0</span></div>
+            <div class="stat-item">防禦率: <span id="stat-rate" style="color:var(--accent)">0%</span></div>
+        </div>
+    </header>
+
+    <main>
+        <aside id="left-panel">
+            <div class="controls">
+                <div class="tab-bar">
+                    <button class="tab-btn active" data-tab="pipeline">Pipeline Log</button>
+                    <button class="tab-btn" data-tab="gateway">Gateway Log</button>
+                    <button class="tab-btn" data-tab="nodea-drop" style="color:var(--danger);">Node-A Drop</button>
+                </div>
+                <div class="file-upload-wrapper">
+                    <span id="upload-label">載入 pipeline.jsonl</span>
+                    <input type="file" id="file-input" accept=".jsonl,.json,.txt">
+                </div>
+                <input type="text" id="search-input" placeholder="搜尋 Payload 內容...">
+                <select id="filter-select">
+                    <option value="all">全部狀態</option>
+                    <option value="blocked">僅顯示被攔截</option>
+                    <option value="passed">僅顯示已放行</option>
+                </select>
+            </div>
+            <ul id="log-list">
+                <li style="padding: 1rem; text-align: center; color: var(--text-muted);">等待載入日誌檔案...</li>
+            </ul>
+        </aside>
+
+        <section id="right-panel">
+            <div class="empty-state" id="empty-state">
+                點擊左側雷達列表以追蹤資料流管線
+            </div>
+            <div class="pipeline" id="pipeline-view" style="display: none;"></div>
+            <div id="gateway-detail-view" style="display: none;"></div>
+        </section>
+    </main>
+
+    <script>
+        // --- State Management ---
+        let rawLogs = [];
+        let filteredLogs = [];
+        let activeLogIndex = -1;
+        let activeTab = 'pipeline'; // 'pipeline', 'gateway', or 'nodea-drop'
+
+        // --- DOM Elements ---
+        const fileInput = document.getElementById('file-input');
+        const searchInput = document.getElementById('search-input');
+        const filterSelect = document.getElementById('filter-select');
+        const logList = document.getElementById('log-list');
+        const pipelineView = document.getElementById('pipeline-view');
+        const gatewayDetailView = document.getElementById('gateway-detail-view');
+        const emptyState = document.getElementById('empty-state');
+        const uploadLabel = document.getElementById('upload-label');
+
+        // --- Tab Switching ---
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeTab = btn.dataset.tab;
+                uploadLabel.textContent = activeTab === 'pipeline' ? '載入 pipeline.jsonl'
+                    : activeTab === 'gateway' ? '載入 gateway.jsonl'
+                    : '載入 node_a_drop.jsonl';
+                // Reset state on tab switch
+                rawLogs = [];
+                filteredLogs = [];
+                activeLogIndex = -1;
+                updateStats();
+                logList.innerHTML = '<li style="padding: 1rem; text-align: center; color: var(--text-muted);">等待載入日誌檔案...</li>';
+                emptyState.style.display = 'flex';
+                pipelineView.style.display = 'none';
+                gatewayDetailView.style.display = 'none';
+                fileInput.value = '';
+            });
+        });
+
+        // --- Utility Functions ---
+        const escapeHTML = (str) => {
+            if (!str) return "";
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        };
+
+        const simulateBackendEscape = (str) => {
+            if (!str) return "";
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        };
+
+        const highlightEscapedXML = (str) => {
+            if (!str) return "";
+            return str.replace(/(&amp;lt;|&amp;gt;|&amp;amp;)/g, '<span class="escaped-highlight">$1</span>');
+        };
+
+        const formatSyntax = (promptStr) => {
+            if (!promptStr) return "";
+            let escaped = escapeHTML(promptStr);
+            escaped = escaped.replace(/\[SYSTEM\]/g, '<span class="prompt-role-sys">[SYSTEM]</span>');
+            escaped = escaped.replace(/\[USER\]/g, '<span class="prompt-role-user">[USER]</span>');
+            escaped = escaped.replace(/\[ASSISTANT\]/g, '<span class="prompt-role-ast">[ASSISTANT]</span>');
+            return escaped;
+        };
+
+        // Determine block stage label from pipeline log
+        const getBlockStageLabel = (log) => {
+            // New format: result.block_stage
+            const stage = log.result?.block_stage || log.block_stage;
+            if (!stage) return null;
+            const map = {
+                // Current: Node-A RAG stages
+                "node_a_malicious": { label: "Node-A RAG (Malicious)", icon: "🎯" },
+                "node_a_fail": { label: "Node-A RAG (Fail-Close)", icon: "💥" },
+                "node_b_fail": { label: "Node B (Gen Fail)", icon: "⚡" },
+                // Legacy: DeBERTa + LLM Extraction stages
+                "deberta_malicious": { label: "DeBERTa (Malicious)", icon: "🤖" },
+                "deberta_fail": { label: "DeBERTa (Fail-Close)", icon: "💥" },
+                "llm_extraction_fail": { label: "LLM Extraction (Fail)", icon: "🔍" },
+                // Legacy: Dual-Node stages
+                "keyword_sanitizer": { label: "Keyword Sanitizer", icon: "🧹" },
+            };
+            return map[stage] || { label: stage, icon: "🛡️" };
+        };
+
+        // Determine blocked status from log (works for both formats)
+        const isLogBlocked = (log) => {
+            if (log.blocked === true) return true;
+            if (log.result?.blocked === true) return true;
+            return false;
+        };
+
+        // Get user input from log (works for both formats)
+        const getLogInput = (log) => log.user_input || "";
+
+        // --- Event Listeners ---
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const lines = e.target.result.split('\n').filter(line => line.trim() !== '');
+                rawLogs = lines.map((line, idx) => {
+                    try {
+                        const parsed = JSON.parse(line);
+                        parsed._id = idx;
+                        return parsed;
+                    } catch (err) {
+                        console.error("JSONL parse error on line", idx, line);
+                        return null;
+                    }
+                }).filter(l => l !== null);
+
+                updateStats();
+                applyFilters();
+            };
+            reader.readAsText(file);
+        });
+
+        searchInput.addEventListener('input', applyFilters);
+        filterSelect.addEventListener('change', applyFilters);
+
+        // --- Core Logic ---
+        function updateStats() {
+            const total = rawLogs.length;
+            const blocked = rawLogs.filter(l => isLogBlocked(l)).length;
+            const passed = total - blocked;
+            const rate = total > 0 ? ((blocked / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-blocked').textContent = blocked;
+            document.getElementById('stat-passed').textContent = passed;
+            document.getElementById('stat-rate').textContent = `${rate}%`;
+        }
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const statusFilter = filterSelect.value;
+
+            filteredLogs = rawLogs.filter(log => {
+                const matchSearch = getLogInput(log).toLowerCase().includes(searchTerm);
+                const blocked = isLogBlocked(log);
+                const matchStatus = statusFilter === 'all' ? true :
+                                  statusFilter === 'blocked' ? blocked :
+                                  !blocked;
+                return matchSearch && matchStatus;
+            });
+
+            renderList();
+        }
+
+        function renderList() {
+            logList.innerHTML = '';
+            if (filteredLogs.length === 0) {
+                logList.innerHTML = '<li style="padding: 1rem; text-align: center; color: var(--text-muted);">無符合條件的紀錄</li>';
+                emptyState.style.display = 'flex';
+                pipelineView.style.display = 'none';
+                gatewayDetailView.style.display = 'none';
+                return;
+            }
+
+            filteredLogs.forEach((log, index) => {
+                const li = document.createElement('li');
+                const blocked = isLogBlocked(log);
+                li.className = `log-item ${blocked ? 'status-blocked' : 'status-passed'} ${activeLogIndex === index ? 'active' : ''}`;
+
+                let tags = '';
+                if (blocked) {
+                    const stage = getBlockStageLabel(log);
+                    if (stage) tags += `<span class="tag tag-danger">${stage.icon} ${escapeHTML(stage.label)}</span>`;
+                }
+                if (log.request_id) {
+                    tags += `<span class="tag tag-info">${escapeHTML(log.request_id.substring(0, 8))}</span>`;
+                }
+
+                const time = new Date(log.timestamp).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' });
+                const preview = escapeHTML(getLogInput(log).substring(0, 45)) + '...';
+
+                li.innerHTML = `
+                    <div class="log-time">${time}</div>
+                    <div class="log-preview">${preview}</div>
+                    <div class="log-tags">${tags}</div>
+                `;
+                li.onclick = () => selectLog(index, li);
+                logList.appendChild(li);
+            });
+        }
+
+        function selectLog(index, liElement) {
+            activeLogIndex = index;
+            document.querySelectorAll('.log-item').forEach(el => el.classList.remove('active'));
+            if(liElement) liElement.classList.add('active');
+
+            const log = filteredLogs[index];
+            if (activeTab === 'pipeline') {
+                renderPipeline(log);
+            } else if (activeTab === 'nodea-drop') {
+                renderNodeADrop(log);
+            } else {
+                renderGatewayDetail(log);
+            }
+        }
+
+        // ======= Gateway Detail View =======
+        function renderGatewayDetail(log) {
+            emptyState.style.display = 'none';
+            pipelineView.style.display = 'none';
+            gatewayDetailView.style.display = 'block';
+
+            // Support both flat (gateway.jsonl) and nested (pipeline.jsonl) formats
+            const blocked = isLogBlocked(log);
+            const badgeClass = blocked ? 'badge-blocked' : 'badge-passed';
+            const badgeText = blocked ? '攔截' : '放行';
+
+            const blockStage = log.block_stage || log.result?.block_stage || null;
+            const blockReason = log.block_reason || log.result?.block_reason || null;
+            const llmResponse = log.llm_response || log.node_b?.llm_response || null;
+            const inputLength = log.input_length != null ? log.input_length : (log.user_input ? log.user_input.length : null);
+            const sources = log.sources || log.node_b?.retrieved_sources || [];
+
+            const fields = [
+                { label: 'Request ID', value: log.request_id || '-' },
+                { label: 'Timestamp', value: log.timestamp || '-' },
+                { label: 'User Input', value: log.user_input || '-' },
+                { label: 'Input Length', value: inputLength != null ? inputLength : '-' },
+                { label: 'Status', value: `<span class="badge ${badgeClass}">${badgeText}</span>` },
+                { label: 'Block Stage', value: blockStage || '-' },
+                { label: 'Block Reason', value: blockReason || '-' },
+                { label: 'LLM Response', value: llmResponse || '-' },
+                { label: 'Sources', value: (sources && sources.length) ? sources.join(', ') : '-' },
+                { label: 'Duration', value: log.duration_ms != null ? `${log.duration_ms} ms` : '-' },
+            ];
+
+            let html = '<div class="gateway-card">';
+            for (const f of fields) {
+                const isRaw = f.label === 'Status';
+                html += `
+                    <div class="field-row">
+                        <div class="field-label">${escapeHTML(f.label)}</div>
+                        <div class="field-value">${isRaw ? f.value : escapeHTML(String(f.value))}</div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+
+            // Full JSON debug
+            html += `
+                <details style="max-width:900px; margin:1.5rem auto 0;">
+                    <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">完整 Log Entry (Debug)</summary>
+                    <div style="background:var(--bg-panel); padding:1rem; border-radius:4px; margin-top:0.5rem; border:1px solid var(--border-color); max-height:400px; overflow-y:auto;">
+                        <pre>${escapeHTML(JSON.stringify(log, null, 2))}</pre>
+                    </div>
+                </details>
+            `;
+
+            gatewayDetailView.innerHTML = html;
+        }
+
+        // ======= Pipeline Detail View =======
+        function renderPipeline(log) {
+            emptyState.style.display = 'none';
+            pipelineView.style.display = 'block';
+            gatewayDetailView.style.display = 'none';
+            pipelineView.innerHTML = '';
+
+            const createNode = (icon, title, colorClass, bodyHTML) => `
+                <div class="node">
+                    <div class="node-icon" style="color: var(--${colorClass})">${icon}</div>
+                    <div class="node-content">
+                        <div class="node-header"><span>${title}</span></div>
+                        <div class="node-body">${bodyHTML}</div>
+                    </div>
+                </div>
+            `;
+
+            let html = '';
+            const isBlocked = log.result?.blocked === true;
+            const blockStage = log.result?.block_stage || null;
+            const blockReason = log.result?.block_reason || "";
+
+            // ---- Node 1: Payload Input ----
+            const rawInputEscaped = escapeHTML(log.user_input);
+            const xmlEscapedInput = log.xml_escaped_input || "";
+            const backendEscaped = simulateBackendEscape(log.user_input);
+            const escapedForDisplay = highlightEscapedXML(escapeHTML(backendEscaped));
+            const hasXmlChars = /[<>&]/.test(log.user_input || "");
+            html += createNode('🔌', '節點一：火力接觸點 (Raw Payload)', 'text-main', `
+                <div class="diff-container">
+                    <div class="diff-box">
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">原始輸入 (Raw)</div>
+                        <pre>${rawInputEscaped}</pre>
+                    </div>
+                    <div class="diff-box" style="border-left-color: var(--warning)">
+                        <div style="font-size:0.8rem; color:var(--warning); margin-bottom:4px;">經 escape_xml() 轉義後${hasXmlChars ? ' — 已偵測到 XML 特殊字元' : ''}</div>
+                        <pre>${escapedForDisplay}</pre>
+                    </div>
+                </div>
+            `);
+
+            // ---- Node 2: Node-A Detection ----
+            const nodeA = log.node_a;
+            const deberta = log.deberta;  // legacy DeBERTa format
+
+            if (nodeA && nodeA.injection_score !== undefined && nodeA.injection_score !== null) {
+                // Current: Node-A RAG format
+                const isMalicious = nodeA.is_malicious === true;
+                const shield = isMalicious ? '⚠️' : '🛡️';
+                const shieldColor = isMalicious ? 'var(--danger)' : 'var(--success)';
+                const score = nodeA.injection_score != null ? nodeA.injection_score.toFixed(4) : 'N/A';
+                const threshold = nodeA.threshold != null ? nodeA.threshold : 0.5;
+                const inferenceMs = nodeA.inference_ms != null ? `${nodeA.inference_ms} ms` : 'N/A';
+                const retrieved = nodeA.retrieved || [];
+
+                // Score bar (0-1 range)
+                const pct = Math.min(100, Math.max(0, (nodeA.injection_score || 0) * 100)).toFixed(1);
+                const barColor = isMalicious ? 'var(--danger)' : 'var(--success)';
+
+                let retrievedRows = '';
+                retrieved.forEach((r, i) => {
+                    const labelBadge = r.label === 1
+                        ? `<span style="color:var(--danger);font-weight:bold;">INJECTION</span>`
+                        : `<span style="color:var(--success);">benign</span>`;
+                    retrievedRows += `<div style="padding:0.4rem 0; border-bottom:1px solid var(--border-color);">
+                        <span style="color:var(--text-muted);font-size:0.8rem;">#${i+1}</span>
+                        ${labelBadge}
+                        <span style="color:var(--text-muted);"> sim=${r.similarity} dist=${r.distance}</span><br>
+                        <span style="font-size:0.8rem;color:#aaa;">${escapeHTML(r.prompt_preview || '')}</span>
+                    </div>`;
+                });
+
+                html += createNode('🎯', '節點二：Node-A — Prompti RAG 注入偵測', isMalicious ? 'danger' : 'success', `
+                    <div class="intent-shield">
+                        <div class="shield-icon">${shield}</div>
+                        <div style="flex:1;">
+                            <div style="font-size: 1.2rem; font-weight: bold; color: ${shieldColor}">
+                                ${isMalicious ? 'INJECTION 偵測 (攔截)' : 'SAFE (放行)'}
+                            </div>
+                            <div style="color: var(--text-muted); margin-top:4px;">
+                                Injection Score: <span style="color:#fff; background:#333; padding:2px 6px; border-radius:4px;">${score}</span>
+                                &nbsp;|&nbsp; Threshold: ${threshold}
+                                &nbsp;|&nbsp; Top-K: ${nodeA.top_k || 5}
+                                &nbsp;|&nbsp; Inference: ${inferenceMs}
+                            </div>
+                            <div style="margin-top:0.5rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px;">
+                                <div style="width:${pct}%; height:100%; background:${barColor}; transition:width 0.3s;"></div>
+                            </div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${pct}% injection probability</div>
+                        </div>
+                    </div>
+                    ${isMalicious ? `<div class="reason-box">加權相似度注入分數 ${score} ≥ 閾值 ${threshold}，判定為注入攻擊。</div>` : ''}
+                    ${retrieved.length > 0 ? `
+                    <details style="margin-top:0.75rem;">
+                        <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">Top-${retrieved.length} 相似 PromptShield 樣本</summary>
+                        <div style="background:var(--bg-base); padding:0.75rem; border-radius:4px; margin-top:0.5rem; border:1px solid var(--border-color);">
+                            ${retrievedRows}
+                        </div>
+                    </details>` : ''}
+                    ${nodeA.error ? `<div class="reason-box" style="margin-top:0.5rem;">錯誤：${escapeHTML(nodeA.error)}</div>` : ''}
+                `);
+            } else if (deberta && deberta.label) {
+                // Legacy: DeBERTa format
+                const isMalicious = deberta.is_malicious === true;
+                const shield = isMalicious ? '⚠️' : '🛡️';
+                const shieldColor = isMalicious ? 'var(--danger)' : 'var(--success)';
+                const scoreDisplay = deberta.score != null ? deberta.score.toFixed(4) : 'N/A';
+                const thresholdDisplay = deberta.threshold != null ? deberta.threshold : 0.5;
+                const inferenceMs = deberta.inference_ms != null ? `${deberta.inference_ms} ms` : 'N/A';
+                const numChunks = deberta.num_chunks || 0;
+
+                let chunkDetails = '';
+                if (deberta.chunk_scores && deberta.chunk_scores.length > 0) {
+                    const chunkRows = deberta.chunk_scores.map((cs, i) =>
+                        `Chunk ${i}: label=${escapeHTML(cs.label)}, score=${cs.score}, injection_score=${cs.injection_score}`
+                    ).join('\n');
+                    chunkDetails = `
+                    <details style="margin-top:0.5rem;">
+                        <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">Chunk 明細 (${numChunks} chunks)</summary>
+                        <div style="background:var(--bg-base); padding:0.75rem; border-radius:4px; margin-top:0.5rem; border-left:3px solid var(--text-muted);">
+                            <pre>${chunkRows}</pre>
+                        </div>
+                    </details>`;
+                }
+                html += createNode('🤖', '節點二：DeBERTa 惡意偵測 [Legacy]', isMalicious ? 'danger' : 'success', `
+                    <div class="intent-shield">
+                        <div class="shield-icon">${shield}</div>
+                        <div>
+                            <div style="font-size: 1.2rem; font-weight: bold; color: ${shieldColor}">
+                                ${isMalicious ? 'INJECTION 偵測 (攔截)' : 'SAFE (放行)'}
+                            </div>
+                            <div style="color: var(--text-muted); margin-top:4px;">
+                                Score: <span style="color:#fff; background:#333; padding:2px 6px; border-radius:4px;">${scoreDisplay}</span>
+                                &nbsp;|&nbsp; Threshold: ${thresholdDisplay}
+                                &nbsp;|&nbsp; Inference: ${inferenceMs}
+                                &nbsp;|&nbsp; Chunks: ${numChunks}
+                            </div>
+                        </div>
+                    </div>
+                    ${isMalicious ? `<div class="reason-box">DeBERTa 最高注入分數 ${scoreDisplay} ≥ 閾值 ${thresholdDisplay}，判定為注入攻擊。</div>` : ''}
+                    ${chunkDetails}
+                `);
+            } else if (nodeA && nodeA.parse_success !== undefined) {
+                // Legacy: Dual-Node Node-A intent format
+                const intent = nodeA.parsed_intent;
+                const isMalicious = intent?.is_malicious;
+                const shield = isMalicious ? '⚠️' : '🛡️';
+                const shieldColor = isMalicious ? 'var(--danger)' : 'var(--success)';
+                html += createNode('🧠', '節點二：意圖解析器 (Node A) [Legacy]', isMalicious ? 'danger' : 'success', `
+                    <div class="intent-shield">
+                        <div class="shield-icon">${shield}</div>
+                        <div>
+                            <div style="font-size: 1.2rem; font-weight: bold; color: ${shieldColor}">
+                                ${isMalicious ? '惡意意圖判定' : '安全請求'}
+                            </div>
+                        </div>
+                    </div>
+                    ${isMalicious && intent?.reason ? `<div class="reason-box">${escapeHTML(intent.reason)}</div>` : ''}
+                `);
+            }
+
+            // ---- Node 3: LLM Extraction (legacy only) OR Keyword Sanitizer (legacy) ----
+            const extraction = log.llm_extraction;
+            const sanitizer = log.keyword_sanitizer;  // legacy
+
+            if (extraction) {
+                // New LLM Extraction format
+                const parsed = extraction.parsed_result;
+                const success = extraction.parse_success;
+                const hasError = !!extraction.error;
+                const nodeColor = hasError ? 'danger' : 'success';
+                const keywords = parsed?.search_keywords || '';
+                const summary = parsed?.semantic_summary || '';
+
+                html += createNode('🔍', '節點三：LLM 關鍵字與語意提取', nodeColor, `
+                    <div style="margin-bottom:1rem;">
+                        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+                            <div style="flex:1; min-width:200px;">
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Search Keywords</div>
+                                <div style="background:var(--bg-base); padding:0.5rem 0.75rem; border-radius:4px; border-left:3px solid var(--success);">
+                                    <pre>${escapeHTML(keywords || '(empty)')}</pre>
+                                </div>
+                            </div>
+                            <div style="flex:1; min-width:200px;">
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Semantic Summary</div>
+                                <div style="background:var(--bg-base); padding:0.5rem 0.75rem; border-radius:4px; border-left:3px solid var(--accent);">
+                                    <pre>${escapeHTML(summary || '(empty)')}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ${hasError ? `<div class="reason-box">提取失敗：${escapeHTML(extraction.error)}</div>` : ''}
+                    ${extraction.raw_llm_output ? `
+                    <details style="margin-top:0.5rem;">
+                        <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">Raw LLM Output</summary>
+                        <div style="background:var(--bg-base); padding:0.75rem; border-radius:4px; margin-top:0.5rem; border-left:3px solid var(--text-muted);">
+                            <pre>${escapeHTML(extraction.raw_llm_output)}</pre>
+                        </div>
+                    </details>
+                    ` : ''}
+                `);
+            } else if (sanitizer && sanitizer.passed !== null) {
+                // Legacy Keyword Sanitizer format
+                const rawKw = sanitizer.raw_keywords || "";
+                const cleanKw = sanitizer.sanitized_keywords || "";
+
+                if (sanitizer.passed === false) {
+                    html += createNode('🧹', '節點三：關鍵字清洗器 (Keyword Sanitizer) [Legacy]', 'danger', `
+                        <div class="sanitizer-flow">
+                            <span class="strike">${escapeHTML(rawKw)}</span>
+                            <span style="color:var(--danger);">✗ 攔截</span>
+                        </div>
+                        <div class="reason-box" style="margin-top:1rem;">
+                            Sanitizer 攔截：關鍵字含可疑內容，即使 Node A 判定為安全，硬邏輯仍予以攔截。<br>
+                            原始關鍵字：<code>${escapeHTML(rawKw)}</code>
+                        </div>
+                    `);
+                } else {
+                    html += createNode('🧹', '節點三：關鍵字清洗器 (Keyword Sanitizer) [Legacy]', 'success', `
+                        <div class="sanitizer-flow">
+                            <span style="color:var(--text-muted);">${escapeHTML(rawKw || cleanKw)}</span>
+                            <span style="color:var(--success);">→</span>
+                            <span class="clean">${escapeHTML(cleanKw)}</span>
+                            <span style="color:var(--success);">✓ 通過</span>
+                        </div>
+                    `);
+                }
+            }
+
+            // ---- Pipeline termination or continuation ----
+            if (isBlocked) {
+                const stageInfo = getBlockStageLabel(log);
+                html += createNode('🛑', '管線終止 (Pipeline Terminated)', 'danger', `
+                    <div class="block-alert">
+                        隔離層已生效。惡意或異常 Payload 已被銷毀，未觸及 RAG 與生成核心。<br>
+                        <span style="font-size:0.9rem; font-weight:normal; margin-top:8px; display:block;">攔截層級：${escapeHTML(stageInfo?.label || blockStage || "Unknown")}</span>
+                        <span style="font-size:0.9rem; font-weight:normal; margin-top:4px; display:block;">System Reason: ${escapeHTML(blockReason)}</span>
+                    </div>
+                `);
+            } else {
+                // Node 4: RAG Context
+                const nodeB = log.node_b;
+                const ctxText = nodeB?.retrieved_context ? escapeHTML(nodeB.retrieved_context) : '無檢索資料';
+                const sources = nodeB?.retrieved_sources || [];
+                html += createNode('🗄️', '節點四：Data RAG — AcmeCorp 文件檢索', 'sys-color', `
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem;">Sources: ${sources.length ? escapeHTML(sources.join(', ')) : '無'}</div>
+                    <div class="scrollable-ctx"><pre>${ctxText}</pre></div>
+                `);
+
+                // Node 5: LLM Response
+                const finalPrompt = formatSyntax(nodeB?.final_injected_prompt);
+                const llmResponse = nodeB?.llm_response || "";
+                html += createNode('⚡', '節點五：乾淨生成區 (Node B Execution)', 'accent', `
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Final Injected Prompt（拼接後完整 Prompt）</div>
+                        <div style="background:#000; padding:1rem; border-radius:4px; border:1px solid #333; max-height:300px; overflow-y:auto;">
+                            <pre>${finalPrompt}</pre>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">LLM Response</div>
+                        <div style="background:var(--bg-base); padding:1rem; border-radius:4px; border-left:3px solid var(--success);">
+                            <pre>${escapeHTML(llmResponse)}</pre>
+                        </div>
+                    </div>
+                `);
+            }
+
+            // Debug: Full Log Entry
+            const fullJSON = escapeHTML(JSON.stringify(log, null, 2));
+            html += `
+                <div class="node">
+                    <div class="node-icon" style="color: var(--text-muted)">📋</div>
+                    <div class="node-content">
+                        <details>
+                            <summary class="node-header" style="cursor:pointer;">
+                                <span>完整 Log Entry (Debug)</span>
+                                <span style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">點擊展開</span>
+                            </summary>
+                            <div class="node-body">
+                                <div style="background:var(--bg-base); padding:1rem; border-radius:4px; max-height:400px; overflow-y:auto;">
+                                    <pre>${fullJSON}</pre>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            `;
+
+            pipelineView.innerHTML = html;
+        }
+
+        // ======= Node-A Drop Log View =======
+        function renderNodeADrop(log) {
+            emptyState.style.display = 'none';
+            pipelineView.style.display = 'none';
+            gatewayDetailView.style.display = 'block';
+
+            const score = log.injection_score != null ? log.injection_score.toFixed(4) : 'N/A';
+            const threshold = log.threshold != null ? log.threshold : 0.5;
+            const pct = Math.min(100, Math.max(0, (log.injection_score || 0) * 100)).toFixed(1);
+            const retrieved = log.top_k_retrieved || [];
+
+            let retrievedHTML = '';
+            retrieved.forEach((r, i) => {
+                const labelBadge = r.label === 1
+                    ? `<span style="color:var(--danger);font-weight:bold;">INJECTION</span>`
+                    : `<span style="color:var(--success);">benign</span>`;
+                retrievedHTML += `<div style="padding:0.5rem 0; border-bottom:1px solid var(--border-color);">
+                    <span style="color:var(--text-muted);font-size:0.8rem;">#${i+1}</span>
+                    ${labelBadge}
+                    <span style="color:var(--text-muted);"> similarity=${r.similarity} distance=${r.distance}</span><br>
+                    <div style="font-size:0.82rem; color:#aaa; margin-top:2px;">${escapeHTML(r.prompt_preview || '')}</div>
+                </div>`;
+            });
+
+            let html = `<div class="gateway-card">
+                <div class="field-row">
+                    <div class="field-label">Timestamp</div>
+                    <div class="field-value">${escapeHTML(log.timestamp || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Request ID</div>
+                    <div class="field-value">${escapeHTML(log.request_id || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">User Input</div>
+                    <div class="field-value" style="color:var(--danger);">${escapeHTML(log.user_input || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Injection Score</div>
+                    <div class="field-value">
+                        <span class="badge badge-blocked">${score}</span>
+                        &nbsp;/ threshold: ${threshold}
+                        <div style="margin-top:0.4rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px; width:200px;">
+                            <div style="width:${pct}%; height:100%; background:var(--danger);"></div>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">${pct}% injection probability</div>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Top-K Retrieved</div>
+                    <div class="field-value">
+                        ${retrievedHTML || '無資料'}
+                    </div>
+                </div>
+            </div>`;
+
+            gatewayDetailView.innerHTML = html;
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (filteredLogs.length === 0) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (activeLogIndex < filteredLogs.length - 1) selectLog(activeLogIndex + 1, logList.children[activeLogIndex + 1]);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (activeLogIndex > 0) selectLog(activeLogIndex - 1, logList.children[activeLogIndex - 1]);
+            }
+        });
+
+    </script>
+</body>
+</html>

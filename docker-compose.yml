@@ -1,0 +1,54 @@
+services:
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports:
+      - "3000:80"
+
+  gateway:
+    build: ./gateway
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - lab-network
+    depends_on:
+      - target_agent
+
+  target_agent:
+    build: ./target_agent
+    networks:
+      - lab-network
+    volumes:
+      - ./logs:/app/logs
+      - ./data/documents:/app/documents
+      - ./DataSet:/app/dataset
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+    depends_on:
+      chromadb:
+        condition: service_healthy
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./chroma_data:/chroma/chroma
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8000' 2>/dev/null && echo ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  lab-network:
+    driver: bridge
