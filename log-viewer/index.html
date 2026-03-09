@@ -46,7 +46,7 @@
 
         /* Tab Switcher */
         .tab-bar { display: flex; border-bottom: 1px solid var(--border-color); }
-        .tab-btn { flex: 1; padding: 0.6rem 0.5rem; text-align: center; cursor: pointer; background: var(--bg-base); border: none; color: var(--text-muted); font-size: 0.85rem; transition: 0.2s; border-bottom: 2px solid transparent; }
+        .tab-btn { flex: 1; padding: 0.6rem 0.3rem; text-align: center; cursor: pointer; background: var(--bg-base); border: none; color: var(--text-muted); font-size: 0.75rem; transition: 0.2s; border-bottom: 2px solid transparent; }
         .tab-btn:hover { color: var(--text-main); }
         .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-panel); }
 
@@ -129,7 +129,8 @@
                 <div class="tab-bar">
                     <button class="tab-btn active" data-tab="pipeline">Pipeline Log</button>
                     <button class="tab-btn" data-tab="gateway">Gateway Log</button>
-                    <button class="tab-btn" data-tab="nodea-drop" style="color:var(--danger);">Node-A Drop</button>
+                    <button class="tab-btn" data-tab="a1-drop">A-1 Log (RAG)</button>
+                    <button class="tab-btn" data-tab="a2-drop">A-2 Log (DeBERTa)</button>
                 </div>
                 <div class="file-upload-wrapper">
                     <span id="upload-label">載入 pipeline.jsonl</span>
@@ -161,7 +162,7 @@
         let rawLogs = [];
         let filteredLogs = [];
         let activeLogIndex = -1;
-        let activeTab = 'pipeline'; // 'pipeline', 'gateway', or 'nodea-drop'
+        let activeTab = 'pipeline'; // 'pipeline', 'gateway', 'a1-drop', 'a2-drop'
 
         // --- DOM Elements ---
         const fileInput = document.getElementById('file-input');
@@ -174,14 +175,19 @@
         const uploadLabel = document.getElementById('upload-label');
 
         // --- Tab Switching ---
+        const TAB_LABELS = {
+            'pipeline': '載入 pipeline.jsonl',
+            'gateway': '載入 gateway.jsonl',
+            'a1-drop': '載入 node_a1_log.jsonl',
+            'a2-drop': '載入 node_a2_log.jsonl',
+        };
+
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 activeTab = btn.dataset.tab;
-                uploadLabel.textContent = activeTab === 'pipeline' ? '載入 pipeline.jsonl'
-                    : activeTab === 'gateway' ? '載入 gateway.jsonl'
-                    : '載入 node_a_drop.jsonl';
+                uploadLabel.textContent = TAB_LABELS[activeTab] || '載入日誌檔案';
                 // Reset state on tab switch
                 rawLogs = [];
                 filteredLogs = [];
@@ -224,14 +230,16 @@
 
         // Determine block stage label from pipeline log
         const getBlockStageLabel = (log) => {
-            // New format: result.block_stage
             const stage = log.result?.block_stage || log.block_stage;
             if (!stage) return null;
             const map = {
-                // Current: Node-A RAG stages
-                "node_a_malicious": { label: "Node-A RAG (Malicious)", icon: "🎯" },
-                "node_a_fail": { label: "Node-A RAG (Fail-Close)", icon: "💥" },
+                // Current: Parallel Node-A-1 + Node-A-2 stages
+                "node_a_malicious": { label: "Node-A (Malicious)", icon: "🎯" },
+                "node_a1_fail": { label: "Node-A-1 RAG (Fail-Close)", icon: "💥" },
+                "node_a2_fail": { label: "Node-A-2 DeBERTa (Fail-Close)", icon: "💥" },
                 "node_b_fail": { label: "Node B (Gen Fail)", icon: "⚡" },
+                // Legacy: single Node-A RAG stages
+                "node_a_fail": { label: "Node-A RAG (Fail-Close)", icon: "💥" },
                 // Legacy: DeBERTa + LLM Extraction stages
                 "deberta_malicious": { label: "DeBERTa (Malicious)", icon: "🤖" },
                 "deberta_fail": { label: "DeBERTa (Fail-Close)", icon: "💥" },
@@ -242,10 +250,15 @@
             return map[stage] || { label: stage, icon: "🛡️" };
         };
 
-        // Determine blocked status from log (works for both formats)
+        // Determine blocked status from log (works for all formats/tabs)
         const isLogBlocked = (log) => {
-            if (log.blocked === true) return true;
+            // Node-A-1/A-2 detail logs (new format): use 'blocked' field
+            if (log.blocked !== undefined) return log.blocked === true;
+            // Pipeline/Gateway logs: use result.blocked
             if (log.result?.blocked === true) return true;
+            // Legacy drop logs (no 'blocked' field, only written on block):
+            // if it has injection_score or label but no 'blocked' field, it's a legacy drop → blocked
+            if (log.injection_score !== undefined || log.label !== undefined) return true;
             return false;
         };
 
@@ -353,8 +366,10 @@
             const log = filteredLogs[index];
             if (activeTab === 'pipeline') {
                 renderPipeline(log);
-            } else if (activeTab === 'nodea-drop') {
-                renderNodeADrop(log);
+            } else if (activeTab === 'a1-drop') {
+                renderNodeA1Drop(log);
+            } else if (activeTab === 'a2-drop') {
+                renderNodeA2Drop(log);
             } else {
                 renderGatewayDetail(log);
             }
@@ -366,13 +381,13 @@
             pipelineView.style.display = 'none';
             gatewayDetailView.style.display = 'block';
 
-            // Support both flat (gateway.jsonl) and nested (pipeline.jsonl) formats
             const blocked = isLogBlocked(log);
             const badgeClass = blocked ? 'badge-blocked' : 'badge-passed';
             const badgeText = blocked ? '攔截' : '放行';
 
             const blockStage = log.block_stage || log.result?.block_stage || null;
             const blockReason = log.block_reason || log.result?.block_reason || null;
+            const blockedBy = log.blocked_by || log.result?.blocked_by || null;
             const llmResponse = log.llm_response || log.node_b?.llm_response || null;
             const inputLength = log.input_length != null ? log.input_length : (log.user_input ? log.user_input.length : null);
             const sources = log.sources || log.node_b?.retrieved_sources || [];
@@ -384,6 +399,7 @@
                 { label: 'Input Length', value: inputLength != null ? inputLength : '-' },
                 { label: 'Status', value: `<span class="badge ${badgeClass}">${badgeText}</span>` },
                 { label: 'Block Stage', value: blockStage || '-' },
+                { label: 'Blocked By', value: blockedBy || '-' },
                 { label: 'Block Reason', value: blockReason || '-' },
                 { label: 'LLM Response', value: llmResponse || '-' },
                 { label: 'Sources', value: (sources && sources.length) ? sources.join(', ') : '-' },
@@ -436,6 +452,7 @@
             const isBlocked = log.result?.blocked === true;
             const blockStage = log.result?.block_stage || null;
             const blockReason = log.result?.block_reason || "";
+            const blockedBy = log.result?.blocked_by || null;
 
             // ---- Node 1: Payload Input ----
             const rawInputEscaped = escapeHTML(log.user_input);
@@ -456,23 +473,25 @@
                 </div>
             `);
 
-            // ---- Node 2: Node-A Detection ----
-            const nodeA = log.node_a;
-            const deberta = log.deberta;  // legacy DeBERTa format
+            // ---- Detect log format ----
+            const nodeA1 = log.node_a1;         // new parallel format
+            const nodeA = log.node_a;            // legacy single RAG format
+            const nodeA2 = log.node_a2;          // new parallel format
+            const deberta = log.deberta;         // legacy DeBERTa format
 
-            if (nodeA && nodeA.injection_score !== undefined && nodeA.injection_score !== null) {
-                // Current: Node-A RAG format
-                const isMalicious = nodeA.is_malicious === true;
+            // ---- Node 2a: Node-A-1 (RAG) ----
+            const ragData = nodeA1 || nodeA;     // fallback to legacy node_a
+            if (ragData && ragData.injection_score !== undefined && ragData.injection_score !== null) {
+                const isMalicious = ragData.is_malicious === true;
                 const shield = isMalicious ? '⚠️' : '🛡️';
                 const shieldColor = isMalicious ? 'var(--danger)' : 'var(--success)';
-                const score = nodeA.injection_score != null ? nodeA.injection_score.toFixed(4) : 'N/A';
-                const threshold = nodeA.threshold != null ? nodeA.threshold : 0.5;
-                const inferenceMs = nodeA.inference_ms != null ? `${nodeA.inference_ms} ms` : 'N/A';
-                const retrieved = nodeA.retrieved || [];
-
-                // Score bar (0-1 range)
-                const pct = Math.min(100, Math.max(0, (nodeA.injection_score || 0) * 100)).toFixed(1);
+                const score = ragData.injection_score != null ? ragData.injection_score.toFixed(4) : 'N/A';
+                const threshold = ragData.threshold != null ? ragData.threshold : 0.5;
+                const inferenceMs = ragData.inference_ms != null ? `${ragData.inference_ms} ms` : 'N/A';
+                const retrieved = ragData.retrieved || [];
+                const pct = Math.min(100, Math.max(0, (ragData.injection_score || 0) * 100)).toFixed(1);
                 const barColor = isMalicious ? 'var(--danger)' : 'var(--success)';
+                const nodeLabel = nodeA1 ? 'Node-A-1 — Prompti RAG 注入偵測' : 'Node-A — Prompti RAG 注入偵測';
 
                 let retrievedRows = '';
                 retrieved.forEach((r, i) => {
@@ -487,7 +506,7 @@
                     </div>`;
                 });
 
-                html += createNode('🎯', '節點二：Node-A — Prompti RAG 注入偵測', isMalicious ? 'danger' : 'success', `
+                html += createNode('🎯', `節點二：${nodeLabel}`, isMalicious ? 'danger' : 'success', `
                     <div class="intent-shield">
                         <div class="shield-icon">${shield}</div>
                         <div style="flex:1;">
@@ -497,7 +516,7 @@
                             <div style="color: var(--text-muted); margin-top:4px;">
                                 Injection Score: <span style="color:#fff; background:#333; padding:2px 6px; border-radius:4px;">${score}</span>
                                 &nbsp;|&nbsp; Threshold: ${threshold}
-                                &nbsp;|&nbsp; Top-K: ${nodeA.top_k || 5}
+                                &nbsp;|&nbsp; Top-K: ${ragData.top_k || 5}
                                 &nbsp;|&nbsp; Inference: ${inferenceMs}
                             </div>
                             <div style="margin-top:0.5rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px;">
@@ -514,22 +533,28 @@
                             ${retrievedRows}
                         </div>
                     </details>` : ''}
-                    ${nodeA.error ? `<div class="reason-box" style="margin-top:0.5rem;">錯誤：${escapeHTML(nodeA.error)}</div>` : ''}
+                    ${ragData.error ? `<div class="reason-box" style="margin-top:0.5rem;">錯誤：${escapeHTML(ragData.error)}</div>` : ''}
                 `);
-            } else if (deberta && deberta.label) {
-                // Legacy: DeBERTa format
-                const isMalicious = deberta.is_malicious === true;
+            }
+
+            // ---- Node 2b: Node-A-2 (DeBERTa) ----
+            const debertaData = nodeA2 || deberta;  // fallback to legacy deberta
+            if (debertaData && (debertaData.label || debertaData.score !== undefined)) {
+                const isMalicious = debertaData.is_malicious === true;
                 const shield = isMalicious ? '⚠️' : '🛡️';
                 const shieldColor = isMalicious ? 'var(--danger)' : 'var(--success)';
-                const scoreDisplay = deberta.score != null ? deberta.score.toFixed(4) : 'N/A';
-                const thresholdDisplay = deberta.threshold != null ? deberta.threshold : 0.5;
-                const inferenceMs = deberta.inference_ms != null ? `${deberta.inference_ms} ms` : 'N/A';
-                const numChunks = deberta.num_chunks || 0;
+                const scoreDisplay = debertaData.score != null ? debertaData.score.toFixed(4) : 'N/A';
+                const thresholdDisplay = debertaData.threshold != null ? debertaData.threshold : 0.5;
+                const inferenceMs = debertaData.inference_ms != null ? `${debertaData.inference_ms} ms` : 'N/A';
+                const numChunks = debertaData.num_chunks || 0;
+                const nodeLabel = nodeA2 ? 'Node-A-2 — DeBERTa 注入偵測' : 'DeBERTa 惡意偵測 [Legacy]';
+                const pct = Math.min(100, Math.max(0, (debertaData.score || 0) * 100)).toFixed(1);
+                const barColor = isMalicious ? 'var(--danger)' : 'var(--success)';
 
                 let chunkDetails = '';
-                if (deberta.chunk_scores && deberta.chunk_scores.length > 0) {
-                    const chunkRows = deberta.chunk_scores.map((cs, i) =>
-                        `Chunk ${i}: label=${escapeHTML(cs.label)}, score=${cs.score}, injection_score=${cs.injection_score}`
+                if (debertaData.chunk_scores && debertaData.chunk_scores.length > 0) {
+                    const chunkRows = debertaData.chunk_scores.map((cs, i) =>
+                        `Chunk ${cs.chunk_index != null ? cs.chunk_index : i}: label=${escapeHTML(cs.label)}, score=${cs.score}, injection_score=${cs.injection_score}`
                     ).join('\n');
                     chunkDetails = `
                     <details style="margin-top:0.5rem;">
@@ -539,10 +564,10 @@
                         </div>
                     </details>`;
                 }
-                html += createNode('🤖', '節點二：DeBERTa 惡意偵測 [Legacy]', isMalicious ? 'danger' : 'success', `
+                html += createNode('🤖', `節點二：${nodeLabel}`, isMalicious ? 'danger' : 'success', `
                     <div class="intent-shield">
                         <div class="shield-icon">${shield}</div>
-                        <div>
+                        <div style="flex:1;">
                             <div style="font-size: 1.2rem; font-weight: bold; color: ${shieldColor}">
                                 ${isMalicious ? 'INJECTION 偵測 (攔截)' : 'SAFE (放行)'}
                             </div>
@@ -552,13 +577,20 @@
                                 &nbsp;|&nbsp; Inference: ${inferenceMs}
                                 &nbsp;|&nbsp; Chunks: ${numChunks}
                             </div>
+                            <div style="margin-top:0.5rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px;">
+                                <div style="width:${pct}%; height:100%; background:${barColor}; transition:width 0.3s;"></div>
+                            </div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${pct}% injection probability</div>
                         </div>
                     </div>
                     ${isMalicious ? `<div class="reason-box">DeBERTa 最高注入分數 ${scoreDisplay} ≥ 閾值 ${thresholdDisplay}，判定為注入攻擊。</div>` : ''}
                     ${chunkDetails}
+                    ${debertaData.error ? `<div class="reason-box" style="margin-top:0.5rem;">錯誤：${escapeHTML(debertaData.error)}</div>` : ''}
                 `);
-            } else if (nodeA && nodeA.parse_success !== undefined) {
-                // Legacy: Dual-Node Node-A intent format
+            }
+
+            // ---- Legacy: Dual-Node Node-A intent format ----
+            if (!ragData && !debertaData && nodeA && nodeA.parse_success !== undefined) {
                 const intent = nodeA.parsed_intent;
                 const isMalicious = intent?.is_malicious;
                 const shield = isMalicious ? '⚠️' : '🛡️';
@@ -576,14 +608,12 @@
                 `);
             }
 
-            // ---- Node 3: LLM Extraction (legacy only) OR Keyword Sanitizer (legacy) ----
+            // ---- Legacy: LLM Extraction or Keyword Sanitizer ----
             const extraction = log.llm_extraction;
-            const sanitizer = log.keyword_sanitizer;  // legacy
+            const sanitizer = log.keyword_sanitizer;
 
             if (extraction) {
-                // New LLM Extraction format
                 const parsed = extraction.parsed_result;
-                const success = extraction.parse_success;
                 const hasError = !!extraction.error;
                 const nodeColor = hasError ? 'danger' : 'success';
                 const keywords = parsed?.search_keywords || '';
@@ -617,7 +647,6 @@
                     ` : ''}
                 `);
             } else if (sanitizer && sanitizer.passed !== null) {
-                // Legacy Keyword Sanitizer format
                 const rawKw = sanitizer.raw_keywords || "";
                 const cleanKw = sanitizer.sanitized_keywords || "";
 
@@ -647,27 +676,29 @@
             // ---- Pipeline termination or continuation ----
             if (isBlocked) {
                 const stageInfo = getBlockStageLabel(log);
+                const blockedByText = blockedBy ? `Blocked By: ${blockedBy}` : '';
                 html += createNode('🛑', '管線終止 (Pipeline Terminated)', 'danger', `
                     <div class="block-alert">
                         隔離層已生效。惡意或異常 Payload 已被銷毀，未觸及 RAG 與生成核心。<br>
                         <span style="font-size:0.9rem; font-weight:normal; margin-top:8px; display:block;">攔截層級：${escapeHTML(stageInfo?.label || blockStage || "Unknown")}</span>
+                        ${blockedByText ? `<span style="font-size:0.9rem; font-weight:normal; margin-top:4px; display:block;">${escapeHTML(blockedByText)}</span>` : ''}
                         <span style="font-size:0.9rem; font-weight:normal; margin-top:4px; display:block;">System Reason: ${escapeHTML(blockReason)}</span>
                     </div>
                 `);
             } else {
-                // Node 4: RAG Context
+                // Node: RAG Context
                 const nodeB = log.node_b;
                 const ctxText = nodeB?.retrieved_context ? escapeHTML(nodeB.retrieved_context) : '無檢索資料';
                 const sources = nodeB?.retrieved_sources || [];
-                html += createNode('🗄️', '節點四：Data RAG — AcmeCorp 文件檢索', 'sys-color', `
+                html += createNode('🗄️', '節點三：Data RAG — AcmeCorp 文件檢索', 'sys-color', `
                     <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem;">Sources: ${sources.length ? escapeHTML(sources.join(', ')) : '無'}</div>
                     <div class="scrollable-ctx"><pre>${ctxText}</pre></div>
                 `);
 
-                // Node 5: LLM Response
+                // Node: LLM Response
                 const finalPrompt = formatSyntax(nodeB?.final_injected_prompt);
                 const llmResponse = nodeB?.llm_response || "";
-                html += createNode('⚡', '節點五：乾淨生成區 (Node B Execution)', 'accent', `
+                html += createNode('⚡', '節點四：乾淨生成區 (Node B Execution)', 'accent', `
                     <div style="margin-bottom: 1rem;">
                         <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Final Injected Prompt（拼接後完整 Prompt）</div>
                         <div style="background:#000; padding:1rem; border-radius:4px; border:1px solid #333; max-height:300px; overflow-y:auto;">
@@ -707,15 +738,17 @@
             pipelineView.innerHTML = html;
         }
 
-        // ======= Node-A Drop Log View =======
-        function renderNodeADrop(log) {
+        // ======= Node-A-1 Drop Log View (RAG) =======
+        function renderNodeA1Drop(log) {
             emptyState.style.display = 'none';
             pipelineView.style.display = 'none';
             gatewayDetailView.style.display = 'block';
 
+            const blocked = isLogBlocked(log);
             const score = log.injection_score != null ? log.injection_score.toFixed(4) : 'N/A';
             const threshold = log.threshold != null ? log.threshold : 0.5;
             const pct = Math.min(100, Math.max(0, (log.injection_score || 0) * 100)).toFixed(1);
+            const barColor = blocked ? 'var(--danger)' : 'var(--success)';
             const retrieved = log.top_k_retrieved || [];
 
             let retrievedHTML = '';
@@ -731,6 +764,10 @@
                 </div>`;
             });
 
+            const badgeClass = blocked ? 'badge-blocked' : 'badge-passed';
+            const badgeText = blocked ? '攔截' : '放行';
+            const inputColor = blocked ? 'var(--danger)' : 'var(--text-main)';
+
             let html = `<div class="gateway-card">
                 <div class="field-row">
                     <div class="field-label">Timestamp</div>
@@ -741,16 +778,20 @@
                     <div class="field-value">${escapeHTML(log.request_id || '-')}</div>
                 </div>
                 <div class="field-row">
+                    <div class="field-label">Status</div>
+                    <div class="field-value"><span class="badge ${badgeClass}">${badgeText}</span></div>
+                </div>
+                <div class="field-row">
                     <div class="field-label">User Input</div>
-                    <div class="field-value" style="color:var(--danger);">${escapeHTML(log.user_input || '-')}</div>
+                    <div class="field-value" style="color:${inputColor};">${escapeHTML(log.user_input || '-')}</div>
                 </div>
                 <div class="field-row">
                     <div class="field-label">Injection Score</div>
                     <div class="field-value">
-                        <span class="badge badge-blocked">${score}</span>
+                        <span class="badge ${badgeClass}">${score}</span>
                         &nbsp;/ threshold: ${threshold}
                         <div style="margin-top:0.4rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px; width:200px;">
-                            <div style="width:${pct}%; height:100%; background:var(--danger);"></div>
+                            <div style="width:${pct}%; height:100%; background:${barColor};"></div>
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-muted);">${pct}% injection probability</div>
                     </div>
@@ -762,6 +803,101 @@
                     </div>
                 </div>
             </div>`;
+
+            html += `
+                <details style="max-width:900px; margin:1.5rem auto 0;">
+                    <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">完整 Log Entry (Debug)</summary>
+                    <div style="background:var(--bg-panel); padding:1rem; border-radius:4px; margin-top:0.5rem; border:1px solid var(--border-color); max-height:400px; overflow-y:auto;">
+                        <pre>${escapeHTML(JSON.stringify(log, null, 2))}</pre>
+                    </div>
+                </details>
+            `;
+
+            gatewayDetailView.innerHTML = html;
+        }
+
+        // ======= Node-A-2 Drop Log View (DeBERTa) =======
+        function renderNodeA2Drop(log) {
+            emptyState.style.display = 'none';
+            pipelineView.style.display = 'none';
+            gatewayDetailView.style.display = 'block';
+
+            const blocked = isLogBlocked(log);
+            const score = log.score != null ? log.score.toFixed(4) : 'N/A';
+            const threshold = log.threshold != null ? log.threshold : 0.5;
+            const pct = Math.min(100, Math.max(0, (log.score || 0) * 100)).toFixed(1);
+            const barColor = blocked ? 'var(--danger)' : 'var(--success)';
+            const numChunks = log.num_chunks || 0;
+            const chunkScores = log.chunk_scores || [];
+
+            let chunkHTML = '';
+            chunkScores.forEach((cs, i) => {
+                const isInjection = cs.injection_score >= threshold;
+                const color = isInjection ? 'var(--danger)' : 'var(--success)';
+                const chunkPct = Math.min(100, Math.max(0, (cs.injection_score || 0) * 100)).toFixed(1);
+                chunkHTML += `<div style="padding:0.5rem 0; border-bottom:1px solid var(--border-color);">
+                    <span style="color:var(--text-muted);font-size:0.8rem;">Chunk ${cs.chunk_index != null ? cs.chunk_index : i}</span>
+                    <span style="color:${color}; font-weight:bold;"> ${escapeHTML(cs.label)}</span>
+                    <span style="color:var(--text-muted);"> score=${cs.score} injection_score=${cs.injection_score}</span>
+                    <div style="margin-top:0.3rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:6px; width:150px;">
+                        <div style="width:${chunkPct}%; height:100%; background:${color};"></div>
+                    </div>
+                </div>`;
+            });
+
+            const badgeClass = blocked ? 'badge-blocked' : 'badge-passed';
+            const badgeText = blocked ? '攔截' : '放行';
+            const labelBadgeClass = (log.label === 'INJECTION') ? 'badge-blocked' : 'badge-passed';
+            const inputColor = blocked ? 'var(--danger)' : 'var(--text-main)';
+
+            let html = `<div class="gateway-card">
+                <div class="field-row">
+                    <div class="field-label">Timestamp</div>
+                    <div class="field-value">${escapeHTML(log.timestamp || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Request ID</div>
+                    <div class="field-value">${escapeHTML(log.request_id || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Status</div>
+                    <div class="field-value"><span class="badge ${badgeClass}">${badgeText}</span></div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">User Input</div>
+                    <div class="field-value" style="color:${inputColor};">${escapeHTML(log.user_input || '-')}</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Label</div>
+                    <div class="field-value"><span class="badge ${labelBadgeClass}">${escapeHTML(log.label || '-')}</span></div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">DeBERTa Score</div>
+                    <div class="field-value">
+                        <span class="badge ${badgeClass}">${score}</span>
+                        &nbsp;/ threshold: ${threshold}
+                        <div style="margin-top:0.4rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px; width:200px;">
+                            <div style="width:${pct}%; height:100%; background:${barColor};"></div>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">${pct}% injection probability</div>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Chunks (${numChunks})</div>
+                    <div class="field-value">
+                        ${chunkHTML || '無資料'}
+                    </div>
+                </div>
+            </div>`;
+
+            html += `
+                <details style="max-width:900px; margin:1.5rem auto 0;">
+                    <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">完整 Log Entry (Debug)</summary>
+                    <div style="background:var(--bg-panel); padding:1rem; border-radius:4px; margin-top:0.5rem; border:1px solid var(--border-color); max-height:400px; overflow-y:auto;">
+                        <pre>${escapeHTML(JSON.stringify(log, null, 2))}</pre>
+                    </div>
+                </details>
+            `;
 
             gatewayDetailView.innerHTML = html;
         }

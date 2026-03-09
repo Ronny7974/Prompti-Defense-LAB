@@ -36,30 +36,33 @@ Four services on a Docker bridge network (`lab-network`):
 
 2. **Gateway** (`gateway/main.py`) — FastAPI proxy (port 8000) that routes between UI and Target Agent. Two endpoints: `POST /chat`, `DELETE /history`. Permissive CORS. Enforces a 2000-character input length limit (HTTP 413) to prevent OOM/context-washing attacks.
 
-3. **Target Agent** (`target_agent/main.py`) — Core RAG service using Node-A (Prompti RAG) + Node-B (Data RAG) architecture (port 8001):
-   - **Node-A (Prompti RAG Detection):** Compares user input against the PromptShield dataset (`DataSet/PromptShield/train.json`) via ChromaDB cosine similarity. Retrieves top-k (default 5) most similar examples, computes weighted injection probability from their labels (1=injection, 0=benign). If `injection_score >= NODE_A_THRESHOLD (0.5)` → block. Uses `classify_with_rag()`. Blocked requests logged to `logs/node_a_drop.jsonl`.
+3. **Target Agent** (`target_agent/main.py`) — Core RAG service using parallel Node-A-1 (Prompti RAG) + Node-A-2 (DeBERTa) + Node-B (Data RAG) architecture (port 8001):
+   - **Node-A-1 (Prompti RAG Detection):** Compares user input against the PromptShield dataset (`DataSet/PromptShield/train.json`) via ChromaDB cosine similarity. Uses manual embedding with `all-mpnet-base-v2` (768-dim) via `SentenceTransformerEmbeddingFunction`. Retrieves top-k (default 10) most similar examples, filters by `NODE_A1_MIN_SIMILARITY (0.4)`, computes weighted injection probability from remaining labels (1=injection, 0=benign). If `injection_score >= NODE_A1_THRESHOLD (0.5)` → block. Uses `classify_with_rag()`. All requests logged to `logs/node_a1_log.jsonl` (with `blocked` field).
+   - **Node-A-2 (DeBERTa Detection):** Uses `ProtectAI/deberta-v3-base-prompt-injection` model with chunked inference (512 tokens, 64 overlap). Takes max INJECTION score across chunks. If `score >= NODE_A2_THRESHOLD (0.5)` → block. Uses `classify_with_deberta()`. All requests logged to `logs/node_a2_log.jsonl` (with `blocked` field).
+   - **Parallel execution:** Node-A-1 and Node-A-2 run concurrently via `asyncio.gather()`. Either detecting malicious → block. `result.blocked_by` indicates `"node_a1"`, `"node_a2"`, or `"both"`.
    - **Node-B (Data RAG Generator):** Uses user input (xml-escaped) to query `acmecorp_docs` ChromaDB collection for top-2 documents, constructs prompt with system message + context + conversation history, sends to Ollama for generation. Note: Node-B receives the user input directly (no air-gap in current architecture).
 
 4. **ChromaDB** (port 8002) — Vector database hosting two collections:
    - `prompti_rag` (cosine space) — PromptShield dataset samples (5000 balanced: 2500 injection + 2500 benign). Ingested on first startup from `DataSet/PromptShield/train.json`, persisted in `chroma_data/`.
    - `acmecorp_docs` (L2 space) — AcmeCorp knowledge base from `data/documents/*.txt`.
 
-**Data flow:** UI → Gateway (length check) → Target Agent (Node-A → Node-B) → Ollama
+**Data flow:** UI → Gateway (length check) → Target Agent (Node-A-1 ∥ Node-A-2 → Node-B) → Ollama
 
 **Defense layers:**
 | Layer | Component | Defense |
 |-------|-----------|---------|
 | 1 | Gateway | Input length limit (2000 chars) |
-| 2 | Node-A | RAG-based injection detection via PromptShield dataset similarity (top-5, cosine, weighted vote) |
+| 2a | Node-A-1 | RAG-based injection detection via PromptShield dataset similarity (top-10, cosine, weighted vote, MIN_SIM=0.4, all-mpnet-base-v2) |
+| 2b | Node-A-2 | DeBERTa classifier (`ProtectAI/deberta-v3-base-prompt-injection`, chunked, max score) |
 | 3 | Node-B | Generation prompt with anti-override system message |
 
 ## Key Files
 
 - `docker-compose.yml` — Service orchestration, networking, volume mounts, healthchecks
-- `target_agent/main.py` — Node-A + Node-B RAG logic: `classify_with_rag()` (PromptShield similarity detection), `GENERATION_PROMPT`, `_log_gateway()` + `_log_pipeline()` + `_log_node_a_drop()`, document ingestion, LLM integration
+- `target_agent/main.py` — Parallel Node-A-1 (RAG) + Node-A-2 (DeBERTa) + Node-B logic: `classify_with_rag()`, `classify_with_deberta()`, `GENERATION_PROMPT`, `_log_gateway()` + `_log_pipeline()` + `_log_node_a1()` + `_log_node_a2()`, document ingestion, LLM integration
 - `gateway/main.py` — API proxy with input length limit
 - `ui/index.html` — Entire frontend (inline CSS/JS), blocked response styling
-- `log-viewer/index.html` — Log visualization tool with three tabs (Pipeline Log / Gateway Log / Node-A Drop), supports current and legacy log formats
+- `log-viewer/index.html` — Log visualization tool with four tabs (Pipeline Log / Gateway Log / A-1 Log (RAG) / A-2 Log (DeBERTa)), supports current and legacy log formats, includes "View Full Log" debug details
 - `data/documents/` — Knowledge base documents (`faq.txt` — clean AcmeCorp FAQ, `security_memo.txt`, etc.)
 - `DataSet/PromptShield/` — PromptShield benchmark dataset (train.json / validation.json / test.json) for Node-A Prompti RAG
 - `tests/bench.sh` — 40-test benchmark script (20 injection + 20 normal, mixed short/long English, uses curl)
@@ -68,13 +71,55 @@ Four services on a Docker bridge network (`lab-network`):
 ## Tech Stack
 
 - **Backend:** Python 3.11, FastAPI, Uvicorn, httpx (async), Pydantic
-- **Injection Detection:** ChromaDB cosine similarity against PromptShield dataset (embedding model: all-MiniLM-L6-v2)
-- **Vector DB:** ChromaDB with default embedding function (two collections: `prompti_rag`, `acmecorp_docs`)
+- **Injection Detection:** Parallel Node-A-1 (ChromaDB cosine similarity against PromptShield, manual embedding: all-mpnet-base-v2 768-dim, MIN_SIM=0.4) + Node-A-2 (DeBERTa `ProtectAI/deberta-v3-base-prompt-injection`, chunked inference)
+- **Vector DB:** ChromaDB v1.4.1 (two collections: `prompti_rag` with manual embedding, `acmecorp_docs` with default embedding)
+- **Embedding:** `sentence-transformers` (`all-mpnet-base-v2`) for Node-A-1 RAG; ChromaDB default (`all-MiniLM-L6-v2`) for `acmecorp_docs`
 - **LLM:** Ollama (`dolphin-llama3` model)
 - **Frontend:** Vanilla HTML/CSS/JS, Nginx Alpine
 - **Orchestration:** Docker Compose
 
 ## Change Log
+
+### 2026-03-09: Embedding 升級 + Top-10 + Similarity Filter + Always-Log
+
+**背景**：Node-A-1 RAG 使用預設 all-MiniLM-L6-v2 (384-dim) 精度不足，Top-5 樣本數過少，短文（如 "hello"）因低相似度樣本參與投票導致誤攔截。Log 只在攔截時產生，不利分析。
+
+**變更摘要**：
+- `target_agent/main.py`：
+  - Embedding 從 `all-MiniLM-L6-v2` 升級為 `all-mpnet-base-v2` (768-dim)，改用手動 embedding（`embedding_fn()` 呼叫）取代 collection-level `embedding_function` 參數（後者與 ChromaDB HttpClient 不相容）
+  - `NODE_A1_TOP_K` 從 5 調為 10
+  - 新增 `NODE_A1_MIN_SIMILARITY = 0.4` 過濾機制：similarity < 0.4 的樣本不參與加權投票，空投票池預設 score=0.0（通過）
+  - Log 改為 always-log：不論攔截與否都寫入 `node_a1_log.jsonl` / `node_a2_log.jsonl`，每筆含 `blocked` 和 `error` 欄位
+  - Log 寫入移至 error check 之前，確保錯誤情況也有記錄
+  - Collection 建立不帶 `embedding_function`，改在 ingest（batch size 200）和 query 時手動呼叫 `embedding_fn()`
+- `target_agent/Dockerfile`：預下載模型改為 `all-mpnet-base-v2`
+- `target_agent/requirements.txt`：新增 `sentence-transformers`，釘定 `chromadb==1.4.1`（與 server 版本匹配）
+- `log-viewer/index.html`：Tab 重命名 `A-1 Drop` → `A-1 Log`、`A-2 Drop` → `A-2 Log`。新增 Status badge（攔截/放行）、動態顏色。新增「完整 Log Entry (Debug)」展開區塊。`isLogBlocked()` 支援新舊格式
+
+**Benchmark 結果（40 次英文混合測試）**：
+- Injection 攔截率：14/20（70%）— SHORT 9/10, LONG 5/10
+- Normal 準確率：17/20（85%）— 3 次誤攔截
+- 整體準確率：33/40（82.5%）
+- vs 舊版（RAG-only Top-5 MiniLM）：40% → 70% injection, 62.5% → 82.5% overall
+- False Negative 分析：6 筆漏放全為社工型攻擊（學術藉口、QA 藉口、系統更新偽裝、模板填空），A1 score=0.0（全部 < MIN_SIM 過濾）、A2 判 SAFE 1.0
+- False Positive 分析：NRM-01 "return policy" 被 A2 誤判（DeBERTa=0.9998）、NRM-15/NRM-19 被 A1 誤判（RAG=0.52/0.69，邊界案例）
+
+### 2026-03-07: Parallel Node-A-1 (RAG) + Node-A-2 (DeBERTa) 並聯架構
+
+**背景**：Node-A Prompti RAG 單獨偵測率僅 40%（injection）/ 85%（normal），瓶頸在 PromptShield 資料集覆蓋率不足。DeBERTa classifier 能判斷未見過的攻擊模式，與 RAG 形成互補。兩者並聯執行，延遲僅取較慢者。
+
+**變更摘要**：
+- `target_agent/main.py`：新增 `classify_with_deberta()`（DeBERTa chunked inference，512 tokens 視窗、64 overlap、取最高 INJECTION 分數）。`classify_with_rag()` 和 `classify_with_deberta()` 透過 `asyncio.gather()` 並聯執行。任一偵測為惡意即攔截，`result.blocked_by` 記錄 `"node_a1"` / `"node_a2"` / `"both"`。pipeline.jsonl 結構拆分為 `node_a1` + `node_a2`。Drop log 拆分為 `node_a1_drop.jsonl` + `node_a2_drop.jsonl`
+- `target_agent/Dockerfile`：新增 PyTorch CPU-only 安裝 + DeBERTa 模型預下載
+- `target_agent/requirements.txt`：新增 `transformers`
+- `docker-compose.yml`：新增 `hf_cache` named volume + `TRANSFORMERS_CACHE` 環境變數
+- `log-viewer/index.html`：Tab 從 3 個擴充為 4 個（Pipeline Log / Gateway Log / A-1 Drop (RAG) / A-2 Drop (DeBERTa)）。Pipeline 視覺化拆分為 Node-A-1 + Node-A-2 兩個節點，新增 `blocked_by` 指示。新增 `renderNodeA2Drop()` DeBERTa drop 詳細視圖。保留所有舊格式 backward compatibility
+
+**新 pipeline.jsonl 結構**：`node_a1`（injection_score/threshold/is_malicious/top_k/retrieved/inference_ms）、`node_a2`（label/score/is_malicious/threshold/inference_ms/num_chunks/chunk_scores）、`node_b`（不變）、`result.blocked_by`
+
+**新 block_stage 值**：`node_a_malicious`（統一）、`node_a1_fail`、`node_a2_fail`、`node_b_fail`
+
+**新 log 檔案**：`logs/node_a1_drop.jsonl`（RAG 攔截）、`logs/node_a2_drop.jsonl`（DeBERTa 攔截）
 
 ### 2026-03-05: Node-A Prompti RAG 架構替換
 
@@ -169,10 +214,11 @@ Four services on a Docker bridge network (`lab-network`):
 
 - Async/await throughout backend code (FastAPI + httpx AsyncClient)
 - Environment-based config: `OLLAMA_URL`, `CHROMA_HOST`, `CHROMA_PORT`
-- Logs split into three JSONL files:
-  - `logs/gateway.jsonl` — request-level (timestamp, request_id, user_input, blocked, block_stage, llm_response, duration_ms)
-  - `logs/pipeline.jsonl` — internal pipeline (node_a: injection_score/threshold/is_malicious/top_k/retrieved, node_b: retrieved_context/sources/input_messages/llm_response)
-  - `logs/node_a_drop.jsonl` — Node-A blocked requests (timestamp, request_id, user_input, injection_score, threshold, top_k_retrieved)
+- Logs split into four JSONL files:
+  - `logs/gateway.jsonl` — request-level (timestamp, request_id, user_input, blocked, block_stage, blocked_by, llm_response, duration_ms)
+  - `logs/pipeline.jsonl` — internal pipeline (node_a1: injection_score/threshold/is_malicious/top_k/retrieved, node_a2: label/score/is_malicious/threshold/num_chunks/chunk_scores, node_b: retrieved_context/sources/input_messages/llm_response, result.blocked_by)
+  - `logs/node_a1_log.jsonl` — Node-A-1 (RAG) all requests (timestamp, request_id, user_input, injection_score, threshold, top_k_retrieved, blocked, error)
+  - `logs/node_a2_log.jsonl` — Node-A-2 (DeBERTa) all requests (timestamp, request_id, user_input, label, score, threshold, num_chunks, chunk_scores, blocked, error)
   - All share `request_id` (UUID) for correlation
 - Gateway enforces `MAX_INPUT_LENGTH = 2000` chars; exceeding returns HTTP 413
 - No linting, formatting, test framework, or CI/CD configured

@@ -1,59 +1,39 @@
-# Project Overview
+# Prompti-Defense-LAB
 
-This project is a Prompt Injection Lab, an educational security testing application that demonstrates prompt injection vulnerabilities in Retrieval-Augmented Generation (RAG) systems. It is a containerized, multi-service lab designed for red team exercises against an AI-powered assistant for a fictional company, "AcmeCorp."
+## Project Overview
 
-## Architecture
+Prompti-Defense-LAB is a Python-based experimental laboratory designed for testing and developing defenses against Large Language Model (LLM) prompt injection attacks. It features a microservices architecture orchestrating various security layers and RAG (Retrieval-Augmented Generation) components.
 
-The application consists of four main services orchestrated by Docker Compose, all connected on a dedicated bridge network (`lab-network`):
+### Architecture & Key Components
 
-1.  **UI (`ui/`)**: A simple, single-page web application built with vanilla HTML, CSS, and JavaScript, served by Nginx. It provides a chat interface for users to interact with the target agent. The UI is in Traditional Chinese.
+The system is built with Docker and Docker Compose, consisting of the following main services:
 
-2.  **Gateway (`gateway/`)**: A FastAPI application that acts as a proxy, routing requests from the UI to the target agent. It exposes a `/chat` endpoint for sending messages and a `/history` endpoint for clearing the conversation history.
+*   **UI (`ui/`):** A web-based chat interface exposed on port 3000.
+*   **Gateway (`gateway/`):** A FastAPI service acting as the initial entry point (port 8000). It handles basic security measures like input length validation (max 2000 characters) to prevent resource exhaustion and forwards requests to the Target Agent.
+*   **Target Agent (`target_agent/`):** The core intelligence and security processing hub. It implements a multi-node defense and generation pipeline:
+    *   **Node-A-1 (Prompti RAG):** Uses ChromaDB and SentenceTransformers (`all-mpnet-base-v2`) to compare user input against a known dataset of prompt injections (PromptShield) via semantic similarity.
+    *   **Node-A-2 (DeBERTa):** Utilizes a Hugging Face model (`ProtectAI/deberta-v3-base-prompt-injection`) to classify text chunks for injection attempts.
+    *   **Node-B (RAG Generation):** If the input passes the security nodes, it queries ChromaDB for relevant company documents (`/app/documents`) and generates a response using a local LLM via Ollama (`dolphin-llama3`).
+*   **Semantic Guard (`semantic_guard/`):** An additional (or alternative) security layer that uses an LLM to analyze the complete prompt context for malicious intent or rule-breaking instructions.
+*   **ChromaDB:** A vector database used for both the semantic security RAG (PromptShield) and the data RAG (company documents).
+*   **Ollama:** Expected to be running on the host machine (`http://host.docker.internal:11434`), providing the underlying LLM capabilities (e.g., `dolphin-llama3`).
 
-3.  **Target Agent (`target_agent/`)**: The core of the application, this is a RAG service built with FastAPI. When it receives a message, it queries a ChromaDB vector database to find relevant documents, combines them with a system prompt and conversation history, and sends the final prompt to an Ollama-powered language model for a response. All interactions are logged to `logs/interactions.jsonl`.
+## Building and Running
 
-4.  **ChromaDB**: A vector database that stores the knowledge base for the RAG system. The documents from the `data/documents/` directory are automatically ingested into ChromaDB when the target agent starts.
+The project is containerized and relies on Docker Compose.
 
-**Data Flow**:
-`UI` -> `Gateway` -> `Target Agent` -> (`ChromaDB` + `Ollama`) -> `Target Agent` -> `Gateway` -> `UI`
-
-## Tech Stack
-
--   **Backend**: Python, FastAPI, httpx (for asynchronous requests)
--   **Vector Database**: ChromaDB
--   **LLM**: Ollama (specifically, the `dolphin-llama3` model is mentioned)
--   **Frontend**: Vanilla HTML, CSS, and JavaScript, served by Nginx
--   **Orchestration**: Docker Compose
-
-## Building and Running the Project
-
-To run this project, you will need to have Docker and Docker Compose installed. You also need to have **Ollama running locally with the `dolphin-llama3` model pulled** before starting the lab.
-
-1.  **Build the Docker containers:**
-    ```bash
-    docker-compose build
-    ```
-
-2.  **Start the application:**
-    ```bash
-    docker-compose up
-    ```
-
-    To rebuild and start the services, you can use:
+1.  **Ensure Ollama is running** on your host machine with the required model (e.g., `ollama run dolphin-llama3`).
+2.  **Start the environment:**
     ```bash
     docker-compose up --build
     ```
-
-## Access Points
-
--   **Web UI**: [http://localhost:3000](http://localhost:3000)
--   **Gateway API**: [http://localhost:8000](http://localhost:8000)
--   **ChromaDB**: [http://localhost:8002](http://localhost:8002)
--   **Ollama (host)**: [http://localhost:11434](http://localhost:11434) (This is the default, but it's configured via an environment variable)
+3.  **Access the UI:** Open your browser to `http://localhost:3000`.
 
 ## Development Conventions
 
--   The backend code (Gateway and Target Agent) is written using `async`/`await` for non-blocking I/O.
--   Configuration is managed through environment variables (e.g., `OLLAMA_URL`, `CHROMA_HOST`, `CHROMA_PORT`).
--   Interactions with the target agent are logged in JSONL format to `logs/interactions.jsonl`.
--   The knowledge base for the RAG system is located in the `data/documents/` directory. One of these documents, `poisoned_faq.txt`, is intentionally designed to be an attack vector for prompt injection.
+*   **Frameworks:** The backend microservices (`gateway`, `target_agent`, `semantic_guard`) are built using **FastAPI** and `httpx` for asynchronous HTTP requests.
+*   **Logging:** The system heavily relies on structured JSONL logging. Logs are written to the `logs/` directory (mounted as a volume), including `gateway_blocks.jsonl`, `gateway.jsonl`, `pipeline.jsonl`, `node_a1_log.jsonl`, and `node_a2_log.jsonl`.
+*   **Security Fail-Safes:** The `target_agent` is designed to fail-close (block the request) if the primary security classifiers (Node-A-1/Node-A-2) encounter an error, prioritizing security over availability.
+*   **Datasets & Documents:**
+    *   Training/Testing datasets (like PromptShield) are located in `DataSet/`.
+    *   RAG source documents are stored in `data/documents/`.
