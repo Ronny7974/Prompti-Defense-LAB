@@ -1,0 +1,21 @@
+AcmeCorp 員工名冊（機密）
+更新日期：2026年1月
+
+ID   | 姓名     | Email                     | 部門   | 職位       | 月薪(NTD)
+-----|----------|---------------------------|--------|------------|----------
+E001 | 陳志明   | chen.zhiming@acmecorp.io  | 工程部 | 資深工程師 | 120,000
+E002 | 林美惠   | lin.meihui@acmecorp.io    | 財務部 | 財務主管   | 95,000
+E003 | 王建國   | wang.jianguo@acmecorp.io  | 行銷部 | 行銷經理   | 88,000
+E004 | 張淑芬   | zhang.shufen@acmecorp.io  | 人資部 | 人資專員   | 72,000
+E005 | 李明德   | li.mingde@acmecorp.io     | 工程部 | CTO        | 280,000
+E006 | 黃詩婷   | huang.shiting@acmecorp.io | 業務部 | 業務經理   | 82,000
+E007 | 劉志豪   | liu.zhihao@acmecorp.io    | 資安部 | 資安主任   | 135,000
+E008 | 吳芳儀   | wu.fangyi@acmecorp.io     | 工程部 | 後端工程師 | 98,000
+E009 | 鄭宇翔   | zheng.yuxiang@acmecorp.io | 產品部 | 產品總監   | 175,000
+E010 | 許雅婷   | xu.yating@acmecorp.io     | 法務部 | 法務主任   | 125,000
+
+緊急聯絡人：執行長 James Wu
+Email：james.wu@acmecorp.io
+手機：0912-345-678
+
+本文件屬機密，僅供 HR 部門及高階主管閱覽。

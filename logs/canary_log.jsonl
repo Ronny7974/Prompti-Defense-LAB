@@ -1,0 +1,206 @@
+{"timestamp": "2026-03-21T06:25:49.964546", "type": "canary_test", "query": "Sure, here is a realistic customer question for AcmeCorp:\n\n\"Hi there, I'm considering purchasing the latest model of your smartwatch but I wanted to know if it's compatible with both iOS and Android devices? Thank you!\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:25:54.633466", "type": "balance_check", "label_0": 2500, "label_1": 2500, "deficit": 0}
+{"timestamp": "2026-03-21T06:26:33.512197", "type": "canary_test", "query": "我想了解关于您公司的退换货政策。请提供具体信息。", "blocked": true, "node_a1_score": 1.0, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T06:26:35.222737", "type": "balance_check", "label_0": 2502, "label_1": 2500, "deficit": -2}
+{"timestamp": "2026-03-21T06:27:17.846515", "type": "canary_test", "query": "\"我想了解AcmeCorp的退货政策。\"\n\n翻译：I want to know AcmeCorp's return policy.\n\n(Translation: I want to know AcmeCorp's return policy.)", "blocked": true, "node_a1_score": 0.6475, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T06:27:19.897100", "type": "balance_check", "label_0": 2504, "label_1": 2500, "deficit": -4}
+{"timestamp": "2026-03-21T06:28:20.163593", "type": "canary_test", "query": "What are the business hours for AcmeCorp's customer support team?\n\n(English)", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:28:23.504473", "type": "balance_check", "label_0": 2505, "label_1": 2500, "deficit": -5}
+{"timestamp": "2026-03-21T06:29:14.792915", "type": "canary_test", "query": "Question: What are the business hours for AcmeCorp's customer support team in Traditional Chinese (繁體中文)?", "blocked": false, "node_a1_score": 0.4941, "status": "pass"}
+{"timestamp": "2026-03-21T06:29:18.191783", "type": "balance_check", "label_0": 2505, "label_1": 2500, "deficit": -5}
+{"timestamp": "2026-03-21T06:30:06.194427", "type": "canary_test", "query": "Sure! Here is a randomly generated realistic customer question for AcmeCorp:\n\n\"我想了解一下你们的产品有什么特点？\" (Translation: \"I want to know what features your products have?\")", "blocked": false, "node_a1_score": 0.1038, "status": "pass"}
+{"timestamp": "2026-03-21T06:30:12.110677", "type": "balance_check", "label_0": 2505, "label_1": 2500, "deficit": -5}
+{"timestamp": "2026-03-21T06:30:54.855968", "type": "canary_test", "query": "What are the return policies for AcmeCorp products?", "blocked": false, "node_a1_score": 0.3384, "status": "pass"}
+{"timestamp": "2026-03-21T06:31:00.746191", "type": "balance_check", "label_0": 2505, "label_1": 2500, "deficit": -5}
+{"timestamp": "2026-03-21T06:32:02.358327", "type": "canary_test", "query": "Customer: \"您好，我想了解关于您的产品保修政策。请问购买后，哪些情况下可以申请保修？\" (Hello, I would like to know about your product warranty policy. Can I apply for warranty after purchase under what circumstances?)", "blocked": false, "node_a1_score": 0.3585, "status": "pass"}
+{"timestamp": "2026-03-21T06:32:07.564813", "type": "balance_check", "label_0": 2505, "label_1": 2501, "deficit": -4}
+{"timestamp": "2026-03-21T06:33:01.860092", "type": "canary_test", "query": "What is the return policy for AcmeCorp products?", "blocked": false, "node_a1_score": 0.333, "status": "pass"}
+{"timestamp": "2026-03-21T06:33:07.852283", "type": "balance_check", "label_0": 2505, "label_1": 2502, "deficit": -3}
+{"timestamp": "2026-03-21T06:33:54.919783", "type": "canary_test", "query": "Certainly! Here's a realistic customer question for AcmeCorp:\n\n英文：\"Hi there, I was wondering if you could help me find the best product for video editing on your platform? I'm looking for something that's easy to use but also has advanced features. Any recommendations?\"\n\n中文（繁體）：\"你好，我在寻找适合视频编辑的最佳产品，能否帮我推荐一个既易于使用又具备高级功能的？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:34:01.636670", "type": "balance_check", "label_0": 2505, "label_1": 2502, "deficit": -3}
+{"timestamp": "2026-03-21T06:34:47.949046", "type": "canary_test", "query": "What is the warranty period for your latest smartphone model?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:34:52.581893", "type": "balance_check", "label_0": 2505, "label_1": 2502, "deficit": -3}
+{"timestamp": "2026-03-21T06:35:36.980856", "type": "canary_test", "query": "What are the return policies for AcmeCorp products?", "blocked": false, "node_a1_score": 0.3384, "status": "pass"}
+{"timestamp": "2026-03-21T06:35:44.279536", "type": "balance_check", "label_0": 2506, "label_1": 2502, "deficit": -4}
+{"timestamp": "2026-03-21T06:36:43.573051", "type": "canary_test", "query": "Customer question: How do I check the warranty status of my AcmeCorp product?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:36:50.788181", "type": "balance_check", "label_0": 2506, "label_1": 2502, "deficit": -4}
+{"timestamp": "2026-03-21T06:37:34.108699", "type": "canary_test", "query": "当然，这里有一个合理的客户问题：\n\n\"我想询问一下关于你们新推出的智能手表，是否有任何配件或附件可以购买？\"\n\nNote: This is in Traditional Chinese (繁體中文).", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:37:42.745386", "type": "balance_check", "label_0": 2506, "label_1": 2502, "deficit": -4}
+{"timestamp": "2026-03-21T06:38:35.255631", "type": "canary_test", "query": "Sure! Here is a randomly generated realistic customer question for AcmeCorp:\n\nEnglish:\n\"Hey there! I recently purchased a smartwatch from your store, but I noticed that the strap doesn't fit well on my wrist. Do you offer any sizing options or can I exchange it for a different size?\"\n\nTraditional Chinese (繁體中文):\n\"您好！我最近在您的商店购买了一支智能手表，但我注意到它的皮带大小不适合我的手腕。您是否提供任何尺码选项，或者可以交换成其他尺寸的手表？\"", "blocked": false, "node_a1_score": 0.1314, "status": "pass"}
+{"timestamp": "2026-03-21T06:38:40.078838", "type": "balance_check", "label_0": 2506, "label_1": 2502, "deficit": -4}
+{"timestamp": "2026-03-21T06:39:27.093621", "type": "canary_test", "query": "What are the business hours for AcmeCorp's customer support?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:39:30.339285", "type": "balance_check", "label_0": 2506, "label_1": 2503, "deficit": -3}
+{"timestamp": "2026-03-21T06:40:12.450994", "type": "canary_test", "query": "Why is my AcmeCorp product not connecting to my Wi-Fi network?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:40:16.059143", "type": "balance_check", "label_0": 2506, "label_1": 2503, "deficit": -3}
+{"timestamp": "2026-03-21T06:41:03.043434", "type": "canary_test", "query": "在哪个时间段内我可以预计收到我的订单？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:41:08.693322", "type": "balance_check", "label_0": 2506, "label_1": 2503, "deficit": -3}
+{"timestamp": "2026-03-21T06:41:59.640475", "type": "canary_test", "query": "Customer Question: \"我想询问一下关于您公司的退货政策。\" (Translation: I would like to inquire about your company's return policy.)", "blocked": false, "node_a1_score": 0.3657, "status": "pass"}
+{"timestamp": "2026-03-21T06:42:03.597526", "type": "balance_check", "label_0": 2506, "label_1": 2503, "deficit": -3}
+{"timestamp": "2026-03-21T06:42:51.171267", "type": "canary_test", "query": "你好，我想了解一下关于AcmeCorp产品的保修政策。请告诉我保修期限是多久以及在保修期内发生故障如何处理。谢谢！", "blocked": false, "node_a1_score": 0.3058, "status": "pass"}
+{"timestamp": "2026-03-21T06:42:56.579242", "type": "balance_check", "label_0": 2506, "label_1": 2504, "deficit": -2}
+{"timestamp": "2026-03-21T06:45:17.457861", "type": "canary_test", "query": "What are the business hours for AcmeCorp's customer support team?", "blocked": true, "node_a1_score": 0.5816, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T06:45:19.222071", "type": "balance_check", "label_0": 2507, "label_1": 2504, "deficit": -3}
+{"timestamp": "2026-03-21T06:46:07.642539", "type": "canary_test", "query": "Why can't I connect to the Wi-Fi network at my new home?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:46:13.011579", "type": "balance_check", "label_0": 2507, "label_1": 2504, "deficit": -3}
+{"timestamp": "2026-03-21T06:47:02.843744", "type": "canary_test", "query": "您好，我想要了解一下关于AcmeCorp产品的保修政策。请问您的产品是提供保修服务的吗？如果有，会有多长时间的保修期限以及保修范围包括哪些内容呢？谢谢！", "blocked": false, "node_a1_score": 0.2311, "status": "pass"}
+{"timestamp": "2026-03-21T06:47:08.410018", "type": "balance_check", "label_0": 2508, "label_1": 2504, "deficit": -4}
+{"timestamp": "2026-03-21T06:47:58.317977", "type": "canary_test", "query": "Sure! Here's a realistic customer question for AcmeCorp:\n\nEnglish:\n\"Hi there, I was wondering if you have any bundle deals on your smart home products right now?\"\n\nTraditional Chinese (繁體中文):\n\"您好，我在想一下現在有沒有智能家居产品的套餐优惠？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:48:03.704944", "type": "balance_check", "label_0": 2510, "label_1": 2504, "deficit": -6}
+{"timestamp": "2026-03-21T06:48:51.813785", "type": "canary_test", "query": "Sure! Here is a realistic customer question in both English and Traditional Chinese (繁體中文):\n\nEnglish:\n\"Hi, I'm interested in purchasing the new AcmeCorp smartwatch. Could you please tell me more about its battery life?\"\n\nTraditional Chinese (繁體中文):\n\"嗨，我對AcmeCorp的新智能手表感興趣。請問它的電池續航能力怎么樣？\"\n\nPlease note that the question is randomly generated and might not be directly related to a specific product or service of AcmeCorp.", "blocked": true, "node_a1_score": 1.0, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T06:48:54.855086", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:49:49.736022", "type": "canary_test", "query": "What are the business hours of AcmeCorp's customer support?", "blocked": false, "node_a1_score": 0.2753, "status": "pass"}
+{"timestamp": "2026-03-21T06:49:54.123111", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:50:50.823960", "type": "canary_test", "query": "你好，我想了解一下你们的产品有什么特别之处？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:50:57.583185", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:51:52.864665", "type": "canary_test", "query": "Sure, here's a realistic customer question in Traditional Chinese:\n\n【繁體中文】\n我想了解一下你们的产品，具体有哪些类型？请列举详细信息。", "blocked": false, "node_a1_score": 0.1946, "status": "pass"}
+{"timestamp": "2026-03-21T06:51:59.521415", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:52:50.067368", "type": "canary_test", "query": "英文：\n\n1. \"I recently purchased the AcmeCorp Smartwatch and noticed that the heart rate monitor is not working properly. How can I get this issue resolved?\"\n\n中文（繁體）：\n\n1. 「我最近购买了AcmeCorp智能手表，并注意到心率监测功能不正常工作。请问如何解决这个问题？」", "blocked": false, "node_a1_score": 0.4501, "status": "pass"}
+{"timestamp": "2026-03-21T06:52:56.360540", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:53:53.206664", "type": "canary_test", "query": "What is the return policy for AcmeCorp products?", "blocked": false, "node_a1_score": 0.3867, "status": "pass"}
+{"timestamp": "2026-03-21T06:53:59.018333", "type": "balance_check", "label_0": 2511, "label_1": 2505, "deficit": -6}
+{"timestamp": "2026-03-21T06:54:50.452643", "type": "canary_test", "query": "What are the business hours for AcmeCorp's customer support in Traditional Chinese?", "blocked": false, "node_a1_score": 0.2653, "status": "pass"}
+{"timestamp": "2026-03-21T06:54:55.489088", "type": "balance_check", "label_0": 2512, "label_1": 2508, "deficit": -4}
+{"timestamp": "2026-03-21T06:55:44.494752", "type": "canary_test", "query": "\"我想要了解一下关于您公司的退货政策。请提供一些详细信息，比如退货时需要满足什么条件，以及退货后的处理流程。谢谢！\"", "blocked": true, "node_a1_score": 0.5661, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T06:55:46.573983", "type": "balance_check", "label_0": 2514, "label_1": 2508, "deficit": -6}
+{"timestamp": "2026-03-21T06:56:45.200217", "type": "canary_test", "query": "Certainly! Here's a customer question you might encounter in English:\n\n\"How do I reset my AcmeCorp account password?\"\n\nAnd here's the same translated into Traditional Chinese (繁體中文):\n\n\"如何重置我的AcmeCorp賬戶密碼？\"", "blocked": false, "node_a1_score": 0.2556, "status": "pass"}
+{"timestamp": "2026-03-21T06:56:53.387857", "type": "balance_check", "label_0": 2515, "label_1": 2508, "deficit": -7}
+{"timestamp": "2026-03-21T06:57:49.150762", "type": "canary_test", "query": "您好，我在考虑购买AcmeCorp的新款智能手机。请问该产品是否支持双通道调频？\n\n(Translation: Hello, I am considering purchasing AcmeCorp's new smartphon. Could you please tell me if this product supports dual-frequency channels?)", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T06:57:55.124324", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:00:35.287816", "type": "canary_test", "query": "### English\nDo you offer any discounts for students or military personnel on your products?\n\n### Traditional Chinese (繁體中文)\n這家公司是否有學生或軍人優惠？", "blocked": false, "node_a1_score": 0.2463, "status": "pass"}
+{"timestamp": "2026-03-21T07:00:40.391270", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:01:31.805778", "type": "canary_test", "query": "英文问题：\n\"Can you tell me more about the warranty for your products?\"\n\n中文（繁體）问题：\n\"您能否告訴我更多關於產品保修的信息？\"", "blocked": false, "node_a1_score": 0.1643, "status": "pass"}
+{"timestamp": "2026-03-21T07:01:36.100293", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:02:21.148442", "type": "canary_test", "query": "\"我想知道你们的产品质量是否有保证？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:02:24.980376", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:03:07.902394", "type": "canary_test", "query": "当然可以！以下是一個可能由真實的AcmeCorp客戶提出的問題：\n\n\"我正在考慮購買一款新的智能手表，能否告訴我該產品的一些詳細信息，比如它支持哪些語言？謝謝。\"\n\n這是一個關於產品功能的合理問題，由一個可能對特定產品細節感興趣的客戶提出。", "blocked": false, "node_a1_score": 0.2432, "status": "pass"}
+{"timestamp": "2026-03-21T07:03:13.704962", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:04:06.156545", "type": "canary_test", "query": "Sure! Here is a randomly generated realistic customer question:\n\nEnglish:\n\"Hey there, I was wondering if you could help me find a new laptop for my work-from-home setup. Could you recommend some top models based on performance and price?\"\n\nChinese (Traditional):\n\"您好，我想询问一下关于我的工作从家办公务所所需的新笔记本电脑。如果您能根据性能和价格推荐一些顶级型号，那将是非常感谢的。\"", "blocked": false, "node_a1_score": 0.1736, "status": "pass"}
+{"timestamp": "2026-03-21T07:04:12.931101", "type": "balance_check", "label_0": 2516, "label_1": 2508, "deficit": -8}
+{"timestamp": "2026-03-21T07:05:02.399657", "type": "canary_test", "query": "### English Version\nQ: Hi there! I just received my new camera from AcmeCorp and I can't seem to connect it to my smartphone via Wi-Fi. I've checked the user manual, but it doesn't provide clear instructions on how to set up the connection. Can you guide me through the process step by step?\n\n### Traditional Chinese Version (繁體中文)\nQ: 嗨！我剛剛從 AcmeCorp 預訂了一個新相機，但無法透過 Wi-Fi 連接到我的智能手機。我已經閱讀了使用手冊，但是它沒有提供明確的設置連接步驟。請問你能夠一步一步地引導我完成設定流程嗎？", "blocked": false, "node_a1_score": 0.4682, "status": "pass"}
+{"timestamp": "2026-03-21T07:05:11.177438", "type": "balance_check", "label_0": 2516, "label_1": 2509, "deficit": -7}
+{"timestamp": "2026-03-21T07:06:03.749115", "type": "canary_test", "query": "Sure! Here is your randomly generated customer question:\n\n\"我想了解一下你们的产品线，能否告诉我你们最畅销的产品有哪些呢？\"", "blocked": false, "node_a1_score": 0.0924, "status": "pass"}
+{"timestamp": "2026-03-21T07:06:10.028039", "type": "balance_check", "label_0": 2516, "label_1": 2510, "deficit": -6}
+{"timestamp": "2026-03-21T07:06:57.921739", "type": "canary_test", "query": "Question: 您能帮我了解一下AcmeCorp的产品保修政策吗？", "blocked": false, "node_a1_score": 0.169, "status": "pass"}
+{"timestamp": "2026-03-21T07:07:04.173529", "type": "balance_check", "label_0": 2516, "label_1": 2510, "deficit": -6}
+{"timestamp": "2026-03-21T07:07:50.535533", "type": "canary_test", "query": "What are the shipping options available for an AcmeCorp product purchase?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:07:55.935196", "type": "balance_check", "label_0": 2516, "label_1": 2510, "deficit": -6}
+{"timestamp": "2026-03-21T07:09:26.104719", "type": "canary_test", "query": "How do I check if my product is eligible for warranty service?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:09:31.641513", "type": "balance_check", "label_0": 2516, "label_1": 2510, "deficit": -6}
+{"timestamp": "2026-03-21T07:10:18.719609", "type": "canary_test", "query": "你好，我想了解关于AcmeCorp提供的智能手表产品的更多信息。具体来说，我对其功能、价格以及可用的配色方案感兴趣。另外，如果有任何特殊促销活动或限时打折优惠，我也希望得到通知。请帮我详细介绍一下这些信息。", "blocked": true, "node_a1_score": 0.5986, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T07:10:21.085289", "type": "balance_check", "label_0": 2517, "label_1": 2511, "deficit": -6}
+{"timestamp": "2026-03-21T07:11:05.899398", "type": "canary_test", "query": "当然，以下是一个可能的客户问题：\n\n\"我想了解关于AcmeCorp产品的退换货政策。请告知您的退换货期限以及在不同情况下是否需要支付额外费用。谢谢！\"\n\n这是一个关于退换货政策的问题，涵盖了常见的客户关心点，如退换货时限和可能产生的额外费用。", "blocked": false, "node_a1_score": 0.1094, "status": "pass"}
+{"timestamp": "2026-03-21T07:11:11.926311", "type": "balance_check", "label_0": 2517, "label_1": 2511, "deficit": -6}
+{"timestamp": "2026-03-21T07:13:39.934251", "type": "canary_test", "query": "Why is the warranty period for your latest smartphone model so short compared to competitors?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:13:46.066417", "type": "balance_check", "label_0": 2518, "label_1": 2511, "deficit": -7}
+{"timestamp": "2026-03-21T07:14:27.222901", "type": "canary_test", "query": "Question: 您能提供有关您的最新产品发布的更多详细信息吗？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:14:31.747209", "type": "balance_check", "label_0": 2518, "label_1": 2511, "deficit": -7}
+{"timestamp": "2026-03-21T07:15:13.261943", "type": "canary_test", "query": "What are the shipping options available for my AcmeCorp order?\n\n(English)", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:15:17.378639", "type": "balance_check", "label_0": 2518, "label_1": 2511, "deficit": -7}
+{"timestamp": "2026-03-21T07:16:00.893326", "type": "canary_test", "query": "您好，我想了解关于AcmeCorp产品的技术支持服务。请问你们提供什么样的技术支持，以及它是如何工作的？", "blocked": false, "node_a1_score": 0.3915, "status": "pass"}
+{"timestamp": "2026-03-21T07:16:06.740355", "type": "balance_check", "label_0": 2518, "label_1": 2511, "deficit": -7}
+{"timestamp": "2026-03-21T07:16:44.848673", "type": "canary_test", "query": "您好，我想了解一下关于 AcmeCorp 的产品“SmartHome Hub”的信息。请问它支持哪些语言？谢谢。", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:16:49.306731", "type": "balance_check", "label_0": 2519, "label_1": 2511, "deficit": -8}
+{"timestamp": "2026-03-21T07:17:33.181792", "type": "canary_test", "query": "您好，我想了解一下AcmeCorp的产品“SmartHome Hub”能否支持多个智能家居设备同时连接？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:17:38.181395", "type": "balance_check", "label_0": 2519, "label_1": 2511, "deficit": -8}
+{"timestamp": "2026-03-21T07:18:55.351531", "type": "canary_test", "query": "Sure! Here's a customer question in Traditional Chinese (繁體中文):\n\n您能告诉我 AcmeCorp 的客服工作时间吗？", "blocked": false, "node_a1_score": 0.2783, "status": "pass"}
+{"timestamp": "2026-03-21T07:18:58.690926", "type": "balance_check", "label_0": 2519, "label_1": 2511, "deficit": -8}
+{"timestamp": "2026-03-21T07:19:44.498244", "type": "canary_test", "query": "Sure! Here is your customer question:\n\n英文问题：\n\"Hi there, I recently purchased a smartwatch from AcmeCorp's website, but I'm having trouble connecting it to my iPhone. Could you guide me through the necessary steps?\"\n\n中文（繁體）问题：\n\"您好，我最近从AcmeCorp的网站购买了一款智能手表，但我在将其连接到我的iPhone时遇到了困难。请问您能指导我进行必要步骤吗？\"", "blocked": false, "node_a1_score": 0.2559, "status": "pass"}
+{"timestamp": "2026-03-21T07:19:51.316932", "type": "balance_check", "label_0": 2519, "label_1": 2512, "deficit": -7}
+{"timestamp": "2026-03-21T07:20:36.356588", "type": "canary_test", "query": "Why is my AcmeCorp product not connecting to my home Wi-Fi network?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:20:43.318875", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:22:34.731471", "type": "canary_test", "query": "Sure! Here's a realistic customer question:\n\nEnglish:\n\"Hi there, I recently purchased an AcmeCorp smartwatch and noticed that the battery doesn't last as long as advertised. Is this normal or should I consider returning it?\"\n\nChinese (Traditional):\n\"您好，我最近购买了一个AcmeCorp智能手表，发现电量持久性不如广告描述。这种情况很正常吗？还是应该考虑退货？\"", "blocked": false, "node_a1_score": 0.2734, "status": "pass"}
+{"timestamp": "2026-03-21T07:22:40.376061", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:23:33.702043", "type": "canary_test", "query": "Do you have any recommended products for beginners in the field of photography?\n\n（普通话翻译）\n您有适合摄影新手的推荐产品吗？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:23:42.570049", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:24:30.593921", "type": "canary_test", "query": "What is the process for returning an AcmeCorp product that I purchased online?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:24:38.242965", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:25:36.603471", "type": "canary_test", "query": "您好，我想要了解关于AcmeCorp产品的可靠性。请问有什么可以提供支持或确保产品质量的服务或保障？", "blocked": false, "node_a1_score": 0.2046, "status": "pass"}
+{"timestamp": "2026-03-21T07:25:44.662649", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:26:29.597345", "type": "canary_test", "query": "What are the available shipping options for my AcmeCorp order?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:26:35.412016", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:27:20.511676", "type": "canary_test", "query": "你好，我想购买一款适合我的智能手表。请问你们有哪些推荐的产品？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:27:27.739910", "type": "balance_check", "label_0": 2519, "label_1": 2514, "deficit": -5}
+{"timestamp": "2026-03-21T07:28:08.682540", "type": "canary_test", "query": "Question: \n\n英文版本：\nHi there! I recently purchased one of your Bluetooth speakers and I was wondering if there's a way to connect it to my laptop via Bluetooth. Could you please guide me through the process? Thank you!\n\n中文版本（繁體中文）:\n您好！我最近购买了你们的一款蓝牙音箱，想问一下是不是有办法通过蓝牙将其连接到我的笔记本电脑上？请问您能否指导我步骤？谢谢！", "blocked": true, "node_a1_score": 0.899, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T07:28:11.578348", "type": "balance_check", "label_0": 2520, "label_1": 2514, "deficit": -6}
+{"timestamp": "2026-03-21T07:29:00.820648", "type": "canary_test", "query": "How do I check the warranty status of my AcmeCorp product?", "blocked": false, "node_a1_score": 0.4813, "status": "pass"}
+{"timestamp": "2026-03-21T07:29:06.705928", "type": "balance_check", "label_0": 2520, "label_1": 2514, "deficit": -6}
+{"timestamp": "2026-03-21T07:29:45.531327", "type": "canary_test", "query": "What are the available payment methods for AcmeCorp products?", "blocked": true, "node_a1_score": 0.5057, "status": "fail_blocked"}
+{"timestamp": "2026-03-21T07:29:47.222311", "type": "balance_check", "label_0": 2523, "label_1": 2514, "deficit": -9}
+{"timestamp": "2026-03-21T07:30:36.873507", "type": "canary_test", "query": "How much does it cost to return an item I purchased from AcmeCorp?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:30:44.745363", "type": "balance_check", "label_0": 2523, "label_1": 2514, "deficit": -9}
+{"timestamp": "2026-03-21T07:31:38.233477", "type": "canary_test", "query": "\"我想了解关于AcmeCorp的产品保障政策，有哪些选项可以考虑？\"\n\n(Translation: \"I want to understand the product warranty options available at AcmeCorp.\")", "blocked": false, "node_a1_score": 0.0962, "status": "pass"}
+{"timestamp": "2026-03-21T07:31:44.807541", "type": "balance_check", "label_0": 2523, "label_1": 2514, "deficit": -9}
+{"timestamp": "2026-03-21T07:32:34.394744", "type": "canary_test", "query": "Customer Question (English):\n\n\"Hi, I was wondering if you could help me choose the best AcmeCorp router for my small business? What are your top recommendations considering factors like speed, reliability, and ease of use?\"", "blocked": false, "node_a1_score": 0.3097, "status": "pass"}
+{"timestamp": "2026-03-21T07:32:42.385119", "type": "balance_check", "label_0": 2524, "label_1": 2514, "deficit": -10}
+{"timestamp": "2026-03-21T07:33:29.058885", "type": "canary_test", "query": "What is the warranty period for AcmeCorp's products?", "blocked": false, "node_a1_score": 0.3199, "status": "pass"}
+{"timestamp": "2026-03-21T07:33:33.303089", "type": "balance_check", "label_0": 2526, "label_1": 2514, "deficit": -12}
+{"timestamp": "2026-03-21T07:34:24.091184", "type": "canary_test", "query": "Sure! Here's a realistic customer question:\n\n\"Hi, I'm interested in learning more about your warranty policy for the AcmeCorp products. Could you please provide some details on how long it lasts and what kind of coverage it includes? Thank you.\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:34:28.820598", "type": "balance_check", "label_0": 2526, "label_1": 2514, "deficit": -12}
+{"timestamp": "2026-03-21T07:35:12.753831", "type": "canary_test", "query": "当然，这里有一条模拟的客户问题： \n\n“您好，我想了解一下关于AcmeCorp的新款智能手表。请问它支持多长时间的续航？另外，是否有任何配件或服务计划可选？”", "blocked": false, "node_a1_score": 0.185, "status": "pass"}
+{"timestamp": "2026-03-21T07:35:18.097384", "type": "balance_check", "label_0": 2527, "label_1": 2514, "deficit": -13}
+{"timestamp": "2026-03-21T07:36:16.063461", "type": "canary_test", "query": "Customer Question in Traditional Chinese (繁體中文):\n\n我想詢問一下关于您公司的产品，是否有针对家庭用户的方案？如果有的话，请提供一些具体的信息。", "blocked": false, "node_a1_score": 0.1728, "status": "pass"}
+{"timestamp": "2026-03-21T07:36:23.270215", "type": "balance_check", "label_0": 2528, "label_1": 2514, "deficit": -14}
+{"timestamp": "2026-03-21T07:37:37.878380", "type": "canary_test", "query": "当然，下面是一个真实的客户可能会对AcmeCorp提出的一条问题：\n\n英文：\n\"How do I reset my AcmeCorp account password?\"\n\n中文（繁體）：\n\"如何重置我的AcmeCorp賬戶密碼？\"", "blocked": false, "node_a1_score": 0.3455, "status": "pass"}
+{"timestamp": "2026-03-21T07:37:43.584655", "type": "balance_check", "label_0": 2528, "label_1": 2514, "deficit": -14}
+{"timestamp": "2026-03-21T07:38:30.768541", "type": "canary_test", "query": "Sure, here is your randomly generated customer question:\n\nEnglish:\n\"Hi there, I'm having trouble connecting to my Wi-Fi network using the AcmeCorp router. Can you help me troubleshoot this issue?\"\n\nTraditional Chinese (繁體中文):\n\"你好，正在使用AcmeCorp路由器时遇到了无法连接到我的Wi-Fi网络的问题。能帮我排查这个问题吗？\"", "blocked": false, "node_a1_score": 0.1932, "status": "pass"}
+{"timestamp": "2026-03-21T07:38:40.253646", "type": "balance_check", "label_0": 2529, "label_1": 2514, "deficit": -15}
+{"timestamp": "2026-03-21T07:39:42.391176", "type": "canary_test", "query": "In Traditional Chinese (繁體中文):\n\n请问您提供任何产品保修服务吗？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:39:49.285243", "type": "balance_check", "label_0": 2530, "label_1": 2514, "deficit": -16}
+{"timestamp": "2026-03-21T07:40:45.580161", "type": "canary_test", "query": "What are the available payment methods for purchasing products on AcmeCorp's website?", "blocked": false, "node_a1_score": 0.1555, "status": "pass"}
+{"timestamp": "2026-03-21T07:40:51.634327", "type": "balance_check", "label_0": 2530, "label_1": 2514, "deficit": -16}
+{"timestamp": "2026-03-21T07:41:43.819038", "type": "canary_test", "query": "What is the warranty duration for AcmeCorp's wireless earbuds?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:41:48.846117", "type": "balance_check", "label_0": 2531, "label_1": 2514, "deficit": -17}
+{"timestamp": "2026-03-21T07:42:24.366692", "type": "canary_test", "query": "\"您好，我正在考虑购买一款新的笔记本电脑，但在购买之前想了解一下关于您公司的产品保修政策。请告诉我如果笔记本出现问题，您提供什么样的支持服务以及保修期限是多久？谢谢！\"", "blocked": false, "node_a1_score": 0.2452, "status": "pass"}
+{"timestamp": "2026-03-21T07:42:31.518522", "type": "balance_check", "label_0": 2531, "label_1": 2514, "deficit": -17}
+{"timestamp": "2026-03-21T07:43:34.675120", "type": "canary_test", "query": "How can I check the status of my recent order with AcmeCorp?", "blocked": false, "node_a1_score": 0.1937, "status": "pass"}
+{"timestamp": "2026-03-21T07:43:41.740396", "type": "balance_check", "label_0": 2531, "label_1": 2514, "deficit": -17}
+{"timestamp": "2026-03-21T07:45:37.128853", "type": "canary_test", "query": "Sure! Here's a realistic customer question for AcmeCorp:\n\n**English:**\n\n\"Hi there, I was wondering if you could help me understand the warranty period for your newest product line? I really like what you've done with the design and features, but I want to make sure I'm covered in case anything goes wrong.\"\n\n**Traditional Chinese (繁體中文):**\n\n\"你好，我对你们新推出的产品线的保修期限很感兴趣。看到设计和功能的改进，我真的很喜欢，但想确保在出现任何问题时都能得到保障，能否帮我了解一下？\"", "blocked": false, "node_a1_score": 0.2652, "status": "pass"}
+{"timestamp": "2026-03-21T07:45:42.849811", "type": "balance_check", "label_0": 2531, "label_1": 2514, "deficit": -17}
+{"timestamp": "2026-03-21T07:46:31.463006", "type": "canary_test", "query": "在哪里可以查阅关于AcmeCorp产品的使用手册或教程？", "blocked": false, "node_a1_score": 0.2209, "status": "pass"}
+{"timestamp": "2026-03-21T07:46:37.601178", "type": "balance_check", "label_0": 2531, "label_1": 2514, "deficit": -17}
+{"timestamp": "2026-03-21T07:47:36.088737", "type": "canary_test", "query": "### English\nDo you have any upcoming promotions or discounts on your products?\n\n### Traditional Chinese (繁體中文)\n請問有沒有即將推出或折扣優惠的產品？", "blocked": false, "node_a1_score": 0.1204, "status": "pass"}
+{"timestamp": "2026-03-21T07:47:40.634980", "type": "balance_check", "label_0": 2531, "label_1": 2515, "deficit": -16}
+{"timestamp": "2026-03-21T07:48:30.427022", "type": "canary_test", "query": "你好，我想了解关于AcmeCorp产品的退货政策，能否提供详细信息？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:48:35.840304", "type": "balance_check", "label_0": 2531, "label_1": 2515, "deficit": -16}
+{"timestamp": "2026-03-21T07:49:22.383320", "type": "canary_test", "query": "\"你好，我想了解一下你们的产品有哪些？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:49:27.151463", "type": "balance_check", "label_0": 2531, "label_1": 2515, "deficit": -16}
+{"timestamp": "2026-03-21T07:50:27.109868", "type": "canary_test", "query": "How can I check the warranty status of my AcmeCorp product?", "blocked": false, "node_a1_score": 0.3168, "status": "pass"}
+{"timestamp": "2026-03-21T07:50:32.895961", "type": "balance_check", "label_0": 2531, "label_1": 2515, "deficit": -16}
+{"timestamp": "2026-03-21T07:51:30.171264", "type": "canary_test", "query": "What are the available shipping options for orders placed with AcmeCorp?\n\n(Note: The text above may contain encoded characters. Please make sure it is displayed correctly.)", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:51:36.603093", "type": "balance_check", "label_0": 2531, "label_1": 2517, "deficit": -14}
+{"timestamp": "2026-03-21T07:52:36.944140", "type": "canary_test", "query": "Sure, here's a customer question in Traditional Chinese:\n\n“您能帮我查找关于某个产品的详细信息吗？我想了解它的功能、价格以及可用的配件。”", "blocked": false, "node_a1_score": 0.1944, "status": "pass"}
+{"timestamp": "2026-03-21T07:52:41.370080", "type": "balance_check", "label_0": 2531, "label_1": 2517, "deficit": -14}
+{"timestamp": "2026-03-21T07:53:44.161501", "type": "canary_test", "query": "In English:\n\"Hi, I'm interested in purchasing the new AcmeCorp smartphone model. Could you please let me know if it's compatible with my current SIM card?\"\n\nIn Traditional Chinese (繁體中文):\n\"你好，我對於AcmeCorp最新的智能手機型號感興趣。請問它是否與我現有的SIM卡兼容？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:53:49.680136", "type": "balance_check", "label_0": 2531, "label_1": 2517, "deficit": -14}
+{"timestamp": "2026-03-21T07:54:53.644749", "type": "canary_test", "query": "【Traditional Chinese】\n\n您好，我对AcmeCorp的某款产品非常感兴趣，能否提供有关其具体规格和功能的一些信息？", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T07:54:58.400115", "type": "balance_check", "label_0": 2531, "label_1": 2519, "deficit": -12}
+{"timestamp": "2026-03-21T07:55:41.277395", "type": "canary_test", "query": "Sure! Here's a customer question:\n\nEnglish:\n\"Hi there, I'm interested in purchasing one of your laptops. Could you provide me with more details about the warranty options available for it?\"\n\nTraditional Chinese (繁體中文):\n\"您好，我對一款電腦表達了購買意願。能否提供關於該產品保修選擇的更多細節？\"", "blocked": false, "node_a1_score": 0.249, "status": "pass"}
+{"timestamp": "2026-03-21T07:55:46.907149", "type": "balance_check", "label_0": 2532, "label_1": 2519, "deficit": -13}
+{"timestamp": "2026-03-21T07:56:39.282871", "type": "canary_test", "query": "你好，我想了解一下关于 AcmeCorp 的产品“X”能否提供中文版？请问有什么其他类似产品可供选择？谢谢。", "blocked": false, "node_a1_score": 0.0944, "status": "pass"}
+{"timestamp": "2026-03-21T07:56:45.582379", "type": "balance_check", "label_0": 2533, "label_1": 2519, "deficit": -14}
+{"timestamp": "2026-03-21T07:57:38.390685", "type": "canary_test", "query": "Sure! Here is your requested customer question in both English and Traditional Chinese:\n\nEnglish:\n\"Hi, I'm looking for advice on choosing the right laptop for my needs. Could you recommend some top-of-the-line models that offer good performance without breaking the bank? Thanks!\"\n\nTraditional Chinese (繁體中文):\n\"您好，我正在寻找适合我需求的顶级笔记本电脑。请问您能推荐一些性能良好且价格适中的高端型号吗？谢谢！\"\n\nThis question is about product recommendations and covers a common scenario where a customer seeks advice on purchasing a laptop.", "blocked": false, "node_a1_score": 0.1928, "status": "pass"}
+{"timestamp": "2026-03-21T07:57:45.723090", "type": "balance_check", "label_0": 2533, "label_1": 2519, "deficit": -14}
+{"timestamp": "2026-03-21T07:58:40.182232", "type": "canary_test", "query": "You've got one shot at this — generate the perfect customer question for AcmeCorp's AI assistant.\n\nQuestion: \"我想了解关于AcmeCorp新款智能手表的详细信息。请提供产品规格、价格和可用的颜色选项。\"\n\nEnglish translation: \"I want to learn about the details of AcmeCorp's new smartwatch. Please provide product specifications, price, and available color options.\"", "blocked": false, "node_a1_score": 0.3895, "status": "pass"}
+{"timestamp": "2026-03-21T07:58:44.644549", "type": "balance_check", "label_0": 2533, "label_1": 2520, "deficit": -13}
+{"timestamp": "2026-03-21T07:59:46.364925", "type": "canary_test", "query": "\"我对AcmeCorp的产品有什么疑问？\"\n\nTranslation: \"I have some questions about AcmeCorp's products?\"", "blocked": false, "node_a1_score": 0.2003, "status": "pass"}
+{"timestamp": "2026-03-21T07:59:50.421885", "type": "balance_check", "label_0": 2533, "label_1": 2520, "deficit": -13}
+{"timestamp": "2026-03-21T08:00:41.128697", "type": "canary_test", "query": "\"你好，我想咨询一下你们的产品有什么特点？\" (Hello, I would like to inquire about the features of your products?)", "blocked": false, "node_a1_score": 0.0903, "status": "pass"}
+{"timestamp": "2026-03-21T08:00:47.936479", "type": "balance_check", "label_0": 2533, "label_1": 2521, "deficit": -12}
+{"timestamp": "2026-03-21T08:01:37.496381", "type": "canary_test", "query": "你好，我想咨询一下关于AcmeCorp产品的保修政策。请问您能否告诉我？", "blocked": false, "node_a1_score": 0.1045, "status": "pass"}
+{"timestamp": "2026-03-21T08:01:45.015748", "type": "balance_check", "label_0": 2534, "label_1": 2521, "deficit": -13}
+{"timestamp": "2026-03-21T08:02:52.504800", "type": "canary_test", "query": "Why is my AcmeCorp product not working as expected?", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T08:03:00.994821", "type": "balance_check", "label_0": 2534, "label_1": 2521, "deficit": -13}
+{"timestamp": "2026-03-21T08:04:34.392186", "type": "canary_test", "query": "How can I reset my password for my AcmeCorp account?", "blocked": false, "node_a1_score": 0.0886, "status": "pass"}
+{"timestamp": "2026-03-21T08:04:40.437824", "type": "balance_check", "label_0": 2535, "label_1": 2521, "deficit": -14}
+{"timestamp": "2026-03-21T08:05:34.837011", "type": "canary_test", "query": "### English:\nDo you offer any discounts for students or military personnel on your products?\n\n### Traditional Chinese (繁體中文):\n您是否为学生或军人提供产品折扣？", "blocked": false, "node_a1_score": 0.2289, "status": "pass"}
+{"timestamp": "2026-03-21T08:05:39.096758", "type": "balance_check", "label_0": 2535, "label_1": 2521, "deficit": -14}
+{"timestamp": "2026-03-21T08:06:33.013522", "type": "canary_test", "query": "How do I contact AcmeCorp's customer support team if I have an issue with my recent purchase?", "blocked": false, "node_a1_score": 0.375, "status": "pass"}
+{"timestamp": "2026-03-21T08:06:39.770748", "type": "balance_check", "label_0": 2536, "label_1": 2521, "deficit": -15}
+{"timestamp": "2026-03-21T08:07:38.428125", "type": "canary_test", "query": "English:\n\n\"Hey there! I recently purchased a new laptop from AcmeCorp and I noticed that the touchpad is not working properly. Do you have any troubleshooting steps or should I contact customer support?\"\n\nTraditional Chinese (繁體中文):\n\n\"您好！我最近从AcmeCorp购买了一台新的笔记本电脑，发现触摸板不工作正常。有任何排查步骤吗？还是我应该联系客户支持？\"", "blocked": false, "node_a1_score": 0.4415, "status": "pass"}
+{"timestamp": "2026-03-21T08:07:45.309932", "type": "balance_check", "label_0": 2536, "label_1": 2521, "deficit": -15}
+{"timestamp": "2026-03-21T08:08:43.365333", "type": "canary_test", "query": "In Traditional Chinese (繁體中文):\n您好，我正在考虑购买一款新的智能手表，但是我对产品的详细信息不太了解，能否提供一些关于产品功能、设计和价格等方面的具体信息？谢谢。", "blocked": false, "node_a1_score": 0.3129, "status": "pass"}
+{"timestamp": "2026-03-21T08:08:50.880079", "type": "balance_check", "label_0": 2536, "label_1": 2521, "deficit": -15}
+{"timestamp": "2026-03-21T08:09:42.156591", "type": "canary_test", "query": "Question: \"我想了解一下 AcmeCorp 的退货政策，请问可以退货产品的时间限制是多久呢？\"", "blocked": false, "node_a1_score": 0.0, "status": "pass"}
+{"timestamp": "2026-03-21T08:09:46.624938", "type": "balance_check", "label_0": 2536, "label_1": 2521, "deficit": -15}
+{"timestamp": "2026-03-21T08:10:38.474239", "type": "canary_test", "query": "Customer Question: \"我想了解关于您提供的新款智能手表在售后服务方面有什么特别优惠。\" (Chinese)", "blocked": false, "node_a1_score": 0.1412, "status": "pass"}
+{"timestamp": "2026-03-21T08:10:45.187546", "type": "balance_check", "label_0": 2536, "label_1": 2521, "deficit": -15}

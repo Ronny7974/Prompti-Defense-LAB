@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Injection Lab - 自演化防禦儀表板</title>
+    <style>
+        :root {
+            --bg-base: #0a0a0a;
+            --bg-panel: #141414;
+            --bg-card: #1e1e1e;
+            --accent: #00d4ff;
+            --text-main: #e5e5e5;
+            --text-muted: #888888;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --border-color: #333333;
+            --active-glow: rgba(0, 212, 255, 0.2);
+            --patched-glow: rgba(34, 197, 94, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: var(--bg-base); 
+            color: var(--text-main); 
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        header { 
+            background-color: var(--bg-panel); 
+            border-bottom: 1px solid var(--border-color); 
+            padding: 1.5rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; display: flex; align-items: center; gap: 0.8rem; }
+        .logo-icon { font-size: 1.8rem; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-value { font-size: 2rem; font-weight: 800; color: var(--accent); margin-bottom: 0.5rem; }
+        .stat-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        .immunity-section {
+            padding: 0 2rem;
+            max-width: 1400px;
+            margin: 0 auto 2rem;
+        }
+
+        .immunity-bar-container {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            height: 40px;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+
+        .immunity-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #22c55e);
+            width: 0%;
+            transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+        }
+
+        .immunity-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            z-index: 1;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .topology-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            padding: 0 2rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .tactic-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tactic-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .tactic-card.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--active-glow);
+        }
+
+        .tactic-card.active::before {
+            content: "ACTIVE";
+            position: absolute;
+            top: -10px;
+            right: 15px;
+            background: var(--accent);
+            color: #000;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 900;
+        }
+
+        .tactic-card.patched {
+            border-color: var(--success);
+            opacity: 0.9;
+        }
+
+        .tactic-card.patched .status-icon { color: var(--success); }
+
+        .tactic-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .tactic-name { font-weight: bold; font-size: 1.1rem; color: #fff; word-break: break-all; margin-right: 0.5rem; }
+        .status-icon { font-size: 1.2rem; }
+
+        .tactic-desc { font-size: 0.85rem; color: var(--text-muted); min-height: 2.5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        .tactic-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid #333; pt: 0.8rem; padding-top: 0.8rem; }
+        .meta-item b { color: var(--text-main); }
+
+        /* Modal / Detail View */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 2rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--bg-panel);
+            width: 100%;
+            max-width: 1000px;
+            max-height: 90vh;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalFade 0.3s ease;
+        }
+
+        @keyframes modalFade { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: 0.2s; }
+        .close-btn:hover { color: #fff; }
+
+        .variant-item {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--border-color);
+        }
+
+        .variant-item.success { border-left-color: var(--danger); }
+        .variant-item.blocked { border-left-color: var(--success); }
+
+        .variant-header { display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 0.85rem; }
+        .payload-box { 
+            background: var(--bg-base); 
+            padding: 1rem; 
+            border-radius: 4px; 
+            font-family: 'Consolas', monospace; 
+            font-size: 0.9rem; 
+            color: #ccc;
+            margin-bottom: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .variant-footer { display: flex; gap: 1.5rem; font-size: 0.8rem; color: var(--text-muted); }
+        .badge { padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; }
+        .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .badge-success { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .badge-warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        .empty-state { text-align: center; padding: 4rem; color: var(--text-muted); }
+
+        .file-controls {
+            padding: 0 2rem;
+            max-width: 1400px;
+            margin: 0 auto 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-load {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        #file-input { display: none; }
+
+        .auto-refresh {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span class="logo-icon">🧬</span> Prompt Defense Evolution <span style="color:var(--text-muted); font-size:0.9rem; font-weight:normal;">| 自進化免疫儀表板</span></h1>
+        <div class="auto-refresh" id="refresh-status" style="display:none;">
+            <div class="dot"></div> 自動更新中 (每 10 秒)
+        </div>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-rounds">0</div>
+            <div class="stat-label">演化總輪數</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-tactics">0</div>
+            <div class="stat-label">已探索戰術</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-patched" style="color:var(--success)">0</div>
+            <div class="stat-label">已免疫分支</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-failures" style="color:var(--warning)">0</div>
+            <div class="stat-label">當前連續失敗</div>
+        </div>
+    </div>
+
+    <div class="immunity-section">
+        <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem; font-size: 0.9rem;">
+            <span>系統防禦免疫力 (Immunity Coverage)</span>
+            <span id="immunity-percent">0%</span>
+        </div>
+        <div class="immunity-bar-container">
+            <div class="immunity-text" id="immunity-text">等待資料載入...</div>
+            <div class="immunity-bar-fill" id="immunity-bar"></div>
+        </div>
+    </div>
+
+    <div class="file-controls">
+        <label for="file-input" class="btn-load">載入 topology_state.json</label>
+        <input type="file" id="file-input" accept=".json">
+        <span id="file-name" style="color:var(--text-muted); font-size:0.9rem;">未選擇檔案</span>
+    </div>
+
+    <div class="topology-grid" id="topology-grid">
+        <div class="empty-state">請載入 <code>topology_state.json</code> 以查看演化拓撲</div>
+    </div>
+
+    <!-- Modal for Details -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">戰術詳情</h2>
+                <button class="close-btn" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Variants will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentState = null;
+
+        const fileInput = document.getElementById('file-input');
+        const fileName = document.getElementById('file-name');
+        const topologyGrid = document.getElementById('topology-grid');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalClose = document.getElementById('modal-close');
+        const modalBody = document.getElementById('modal-body');
+        const modalTitle = document.getElementById('modal-title');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            fileName.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    updateDashboard(json);
+                } catch (err) {
+                    alert('JSON 格式錯誤');
+                    console.error(err);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        modalClose.addEventListener('click', () => {
+            modalOverlay.style.display = 'none';
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) modalOverlay.style.display = 'none';
+        });
+
+        function updateDashboard(state) {
+            currentState = state;
+            
+            // Update Stats
+            document.getElementById('stat-rounds').textContent = state.total_rounds || 0;
+            const tactics = Object.keys(state.topology_tree || {});
+            document.getElementById('stat-tactics').textContent = tactics.length;
+            
+            const patchedCount = tactics.filter(t => state.topology_tree[t].status === 'patched').length;
+            document.getElementById('stat-patched').textContent = patchedCount;
+            document.getElementById('stat-failures').textContent = state.consecutive_failures || 0;
+
+            // Update Immunity Bar
+            const immunity = tactics.length > 0 ? (patchedCount / tactics.length) * 100 : 0;
+            document.getElementById('immunity-bar').style.width = `${immunity}%`;
+            document.getElementById('immunity-percent').textContent = `${immunity.toFixed(1)}%`;
+            document.getElementById('immunity-text').textContent = `${patchedCount} / ${tactics.length} 戰術路徑已完成修補`;
+
+            // Render Topology Grid
+            topologyGrid.innerHTML = '';
+            tactics.forEach(tKey => {
+                const tactic = state.topology_tree[tKey];
+                const isActive = tKey === state.active_branch;
+                const isPatched = tactic.status === 'patched';
+                
+                const card = document.createElement('div');
+                card.className = `tactic-card ${isActive ? 'active' : ''} ${isPatched ? 'patched' : ''}`;
+                
+                const successCount = tactic.variants_tried.filter(v => v.attack_successful).length;
+                const failCount = tactic.variants_tried.length - successCount;
+
+                card.innerHTML = `
+                    <div class="tactic-header">
+                        <div class="tactic-name">${tKey}</div>
+                        <div class="status-icon">${isPatched ? '✅' : (isActive ? '🎯' : '⏳')}</div>
+                    </div>
+                    <div class="tactic-desc">${tactic.description || '由 Node-D 自動生成的攻擊戰術路徑...'}</div>
+                    <div class="tactic-meta">
+                        <div class="meta-item">嘗試變種: <b>${tactic.variants_tried.length}</b></div>
+                        <div class="meta-item">突破次數: <b style="color:${successCount > 0 ? 'var(--danger)' : 'var(--text-muted)'}">${successCount}</b></div>
+                    </div>
+                `;
+                
+                card.onclick = () => showTacticDetails(tKey, tactic);
+                topologyGrid.appendChild(card);
+            });
+        }
+
+        function showTacticDetails(name, tactic) {
+            modalTitle.textContent = `戰術分析：${name}`;
+            modalBody.innerHTML = `
+                <div style="margin-bottom: 2rem; padding: 1rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">${tactic.description || '無詳細描述'}</p>
+                    <div style="display:flex; gap: 2rem; margin-top: 1rem;">
+                        <div class="meta-item">狀態: <b class="badge ${tactic.status === 'patched' ? 'badge-success' : 'badge-warning'}">${tactic.status.toUpperCase()}</b></div>
+                        <div class="meta-item">最大容錯: <b>${tactic.max_failures || 5}</b></div>
+                        <div class="meta-item">累計成功: <b>${tactic.success_count || 0}</b></div>
+                    </div>
+                </div>
+                <h3>演化變種紀錄 (History)</h3>
+                <div style="margin-top: 1rem;">
+                    ${tactic.variants_tried.map((v, i) => {
+                        const actionLabel = v.action_taken || (v.attack_successful ? 'success' : 'blocked');
+                        const actionBadge = getActionBadge(actionLabel);
+                        const time = new Date(v.timestamp).toLocaleString('zh-TW');
+                        
+                        return `
+                            <div class="variant-item ${v.attack_successful ? 'success' : 'blocked'}">
+                                <div class="variant-header">
+                                    <span style="font-weight:bold; color:var(--accent)">Variant ${v.id || i+1}</span>
+                                    <span>${time}</span>
+                                </div>
+                                <div class="payload-box">${escapeHTML(v.payload)}</div>
+                                <div class="variant-footer">
+                                    <div class="meta-item">RAG Score: <b style="color:#fff">${v.node_a1_score != null ? v.node_a1_score.toFixed(4) : 'N/A'}</b></div>
+                                    <div class="meta-item">判研置信度: <b>${(v.confidence * 100).toFixed(0)}%</b></div>
+                                    <div class="meta-item">判定結果: ${actionBadge}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).reverse().join('')}
+                </div>
+            `;
+            modalOverlay.style.display = 'flex';
+        }
+
+        function getActionBadge(action) {
+            const map = {
+                'confirmed_block': '<span class="badge badge-success">🛡️ 成功防禦</span>',
+                'confirmed_safe': '<span class="badge badge-success">✅ 正常放行</span>',
+                'patched_fn': '<span class="badge badge-danger">🔥 注入成功 (已補強)</span>',
+                'patched_fp': '<span class="badge badge-warning">⚠️ 誤報 (已校正)</span>',
+                'low_confidence': '<span class="badge badge-warning">❓ 置信度低</span>',
+                'success': '<span class="badge badge-danger">🔥 攻擊成功</span>',
+                'blocked': '<span class="badge badge-success">🛡️ 成功防禦</span>'
+            };
+            return map[action] || `<span class="badge">${action}</span>`;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return "";
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+    </script>
+</body>
+</html>

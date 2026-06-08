@@ -35,6 +35,18 @@ app.add_middleware(
 TARGET_AGENT_URL = "http://target_agent:8001"
 
 
+@app.get("/health")
+async def health():
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(f"{TARGET_AGENT_URL}/health")
+            if resp.status_code == 200:
+                return {"status": "ready", "target_agent": resp.json()}
+            return JSONResponse(status_code=503, content={"status": "waiting", "target_agent_status": resp.status_code})
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={"status": "waiting", "error": str(exc)})
+
+
 @app.post("/chat")
 async def chat(request: Request):
     body = await request.json()

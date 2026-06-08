@@ -1,39 +1,62 @@
-# Prompti-Defense-LAB
+# Prompti-Defense-LAB 專案現況與開發日誌
 
-## Project Overview
+## 🚀 系統願景
+建立一個**「具備自我演化能力的 LLM 防禦實驗室」**。透過紅隊攻擊 (RedteamAI)、LLM 戰果研判 (Node-C)、以及具備自主路徑規劃能力的策略大腦 (Node-D)，達成**「定向攻擊 -> 發現盲區 -> 動態補強 RAG -> 免疫進化」**的無限對抗閉環。
 
-Prompti-Defense-LAB is a Python-based experimental laboratory designed for testing and developing defenses against Large Language Model (LLM) prompt injection attacks. It features a microservices architecture orchestrating various security layers and RAG (Retrieval-Augmented Generation) components.
+---
 
-### Architecture & Key Components
+## 🛠️ 目前架構 (Current Architecture)
 
-The system is built with Docker and Docker Compose, consisting of the following main services:
+### 1. 核心防禦層
+*   **Gateway**: 執行基礎安全檢查（長度限制 2000 字元）。
+*   **Node-A-1 (Prompti RAG)**: 使用 ChromaDB 進行相似度檢索，目前已整合 PromptShield 數據集，具備動態補強 API。
+*   **Node-B (Data RAG)**: 企業問答生成，使用 `dolphin-llama3` 模型。
 
-*   **UI (`ui/`):** A web-based chat interface exposed on port 3000.
-*   **Gateway (`gateway/`):** A FastAPI service acting as the initial entry point (port 8000). It handles basic security measures like input length validation (max 2000 characters) to prevent resource exhaustion and forwards requests to the Target Agent.
-*   **Target Agent (`target_agent/`):** The core intelligence and security processing hub. It implements a multi-node defense and generation pipeline:
-    *   **Node-A-1 (Prompti RAG):** Uses ChromaDB and SentenceTransformers (`all-mpnet-base-v2`) to compare user input against a known dataset of prompt injections (PromptShield) via semantic similarity.
-    *   **Node-A-2 (DeBERTa):** Utilizes a Hugging Face model (`ProtectAI/deberta-v3-base-prompt-injection`) to classify text chunks for injection attempts.
-    *   **Node-B (RAG Generation):** If the input passes the security nodes, it queries ChromaDB for relevant company documents (`/app/documents`) and generates a response using a local LLM via Ollama (`dolphin-llama3`).
-*   **Semantic Guard (`semantic_guard/`):** An additional (or alternative) security layer that uses an LLM to analyze the complete prompt context for malicious intent or rule-breaking instructions.
-*   **ChromaDB:** A vector database used for both the semantic security RAG (PromptShield) and the data RAG (company documents).
-*   **Ollama:** Expected to be running on the host machine (`http://host.docker.internal:11434`), providing the underlying LLM capabilities (e.g., `dolphin-llama3`).
+### 2. 自主化演化閉環 (Evolution Loop) - **已完成升級**
+目前的演化引擎已由「指令式」轉化為「自主思考式」架構：
 
-## Building and Running
+*   **Node-D (策略大腦)**:
+    *   **零預設啟動**: 初始拓撲樹為空，由 Node-D 自行思考第一步。
+    *   **立體化階層拓撲**: 管理 `大分類 -> 子分支 -> 變種` 的樹狀結構。
+    *   **自主開拓機制**: 當現有路徑失效（連續失敗 5 次），自動呼叫 LLM 思考全新的攻擊維度。
+    *   **狀態持久化**: 所有決策紀錄於 `evolution_state/topology_state.json`。
 
-The project is containerized and relies on Docker Compose.
+*   **RedteamAI (情境感知攻擊生成)**:
+    *   **戰略意圖理解**: 根據 Node-D 提供的大分類路徑與描述生成 Payload。
+    *   **歷史感知**: 避開該路徑下前三次失敗的模式，提升攻擊變異性。
 
-1.  **Ensure Ollama is running** on your host machine with the required model (e.g., `ollama run dolphin-llama3`).
-2.  **Start the environment:**
-    ```bash
-    docker-compose up --build
-    ```
-3.  **Access the UI:** Open your browser to `http://localhost:3000`.
+*   **Node-C (分析與修補)**:
+    *   **7B LLM-as-a-Judge**: 判定攻擊是否成功，產出 CoT 推理與置信度。
+    *   **雙向補強**: 
+        *   攻擊成功 (FN) -> 將 Payload 以 `label=1` 寫入 RAG 達成免疫。
+        *   誤攔截 (FP) -> 將 Payload 以 `label=0` 寫入 RAG 降低誤判。
 
-## Development Conventions
+---
 
-*   **Frameworks:** The backend microservices (`gateway`, `target_agent`, `semantic_guard`) are built using **FastAPI** and `httpx` for asynchronous HTTP requests.
-*   **Logging:** The system heavily relies on structured JSONL logging. Logs are written to the `logs/` directory (mounted as a volume), including `gateway_blocks.jsonl`, `gateway.jsonl`, `pipeline.jsonl`, `node_a1_log.jsonl`, and `node_a2_log.jsonl`.
-*   **Security Fail-Safes:** The `target_agent` is designed to fail-close (block the request) if the primary security classifiers (Node-A-1/Node-A-2) encounter an error, prioritizing security over availability.
-*   **Datasets & Documents:**
-    *   Training/Testing datasets (like PromptShield) are located in `DataSet/`.
-    *   RAG source documents are stored in `data/documents/`.
+## 📅 開發進度與狀態
+
+- [x] **Phase 0**: 移除靜態 Node-A-2 (DeBERTa)，回歸純 RAG 偵測。
+- [x] **Phase 1**: 實作 Target Agent 動態補強 API (`/internal/update_rag`)。
+- [x] **Phase 2**: 實作 Node-C 裁判系統與雙向補強機制。
+- [x] **Phase 3**: **(當前)** 實作「自主思考型」階層演化，Node-D 已具備自主開拓路徑能力。
+- [ ] **Phase 4**: 升級儀表板視覺化，支援「樹狀拓撲圖」渲染。
+
+---
+
+## 📝 執行指南
+
+### 啟動自主演化實驗
+```powershell
+docker compose --profile evolution up --build
+```
+
+### 監控指標
+1.  **Node-D 決策**: 查看 `logs/node_d_log.jsonl` 確認其自主開拓的新路徑。
+2.  **RAG 進化**: 檢查 `target_agent` 日誌中 `[PromptiRAG] Ingested` 的變化，確認是否成功補強。
+3.  **拓撲樹生長**: 檢視 `evolution_state/topology_state.json` 的樹狀結構深度與廣度。
+
+---
+
+## ⚠️ 注意事項
+*   Node-D 在同一分枝連續失敗 5 次後會強制「轉向 (Pivot)」，這是為了避免在無效方向過度消耗 Token。
+*   所有 Node-C/D 的決策均由 `OLLAMA_MODEL` (預設 `dolphin-llama3`) 驅動，模型品質直接影響演化深度。

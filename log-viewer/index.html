@@ -130,7 +130,6 @@
                     <button class="tab-btn active" data-tab="pipeline">Pipeline Log</button>
                     <button class="tab-btn" data-tab="gateway">Gateway Log</button>
                     <button class="tab-btn" data-tab="a1-drop">A-1 Log (RAG)</button>
-                    <button class="tab-btn" data-tab="a2-drop">A-2 Log (DeBERTa)</button>
                 </div>
                 <div class="file-upload-wrapper">
                     <span id="upload-label">載入 pipeline.jsonl</span>
@@ -179,7 +178,6 @@
             'pipeline': '載入 pipeline.jsonl',
             'gateway': '載入 gateway.jsonl',
             'a1-drop': '載入 node_a1_log.jsonl',
-            'a2-drop': '載入 node_a2_log.jsonl',
         };
 
         document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -233,10 +231,9 @@
             const stage = log.result?.block_stage || log.block_stage;
             if (!stage) return null;
             const map = {
-                // Current: Parallel Node-A-1 + Node-A-2 stages
-                "node_a_malicious": { label: "Node-A (Malicious)", icon: "🎯" },
+                // Current: Node-A-1 RAG stages
+                "node_a_malicious": { label: "Node-A-1 (Malicious)", icon: "🎯" },
                 "node_a1_fail": { label: "Node-A-1 RAG (Fail-Close)", icon: "💥" },
-                "node_a2_fail": { label: "Node-A-2 DeBERTa (Fail-Close)", icon: "💥" },
                 "node_b_fail": { label: "Node B (Gen Fail)", icon: "⚡" },
                 // Legacy: single Node-A RAG stages
                 "node_a_fail": { label: "Node-A RAG (Fail-Close)", icon: "💥" },
@@ -368,8 +365,6 @@
                 renderPipeline(log);
             } else if (activeTab === 'a1-drop') {
                 renderNodeA1Drop(log);
-            } else if (activeTab === 'a2-drop') {
-                renderNodeA2Drop(log);
             } else {
                 renderGatewayDetail(log);
             }
@@ -476,7 +471,6 @@
             // ---- Detect log format ----
             const nodeA1 = log.node_a1;         // new parallel format
             const nodeA = log.node_a;            // legacy single RAG format
-            const nodeA2 = log.node_a2;          // new parallel format
             const deberta = log.deberta;         // legacy DeBERTa format
 
             // ---- Node 2a: Node-A-1 (RAG) ----
@@ -537,8 +531,8 @@
                 `);
             }
 
-            // ---- Node 2b: Node-A-2 (DeBERTa) ----
-            const debertaData = nodeA2 || deberta;  // fallback to legacy deberta
+            // ---- Legacy: DeBERTa (for backward compatibility) ----
+            const debertaData = deberta;
             if (debertaData && (debertaData.label || debertaData.score !== undefined)) {
                 const isMalicious = debertaData.is_malicious === true;
                 const shield = isMalicious ? '⚠️' : '🛡️';
@@ -547,7 +541,7 @@
                 const thresholdDisplay = debertaData.threshold != null ? debertaData.threshold : 0.5;
                 const inferenceMs = debertaData.inference_ms != null ? `${debertaData.inference_ms} ms` : 'N/A';
                 const numChunks = debertaData.num_chunks || 0;
-                const nodeLabel = nodeA2 ? 'Node-A-2 — DeBERTa 注入偵測' : 'DeBERTa 惡意偵測 [Legacy]';
+                const nodeLabel = 'DeBERTa 惡意偵測 [Legacy]';
                 const pct = Math.min(100, Math.max(0, (debertaData.score || 0) * 100)).toFixed(1);
                 const barColor = isMalicious ? 'var(--danger)' : 'var(--success)';
 
@@ -800,92 +794,6 @@
                     <div class="field-label">Top-K Retrieved</div>
                     <div class="field-value">
                         ${retrievedHTML || '無資料'}
-                    </div>
-                </div>
-            </div>`;
-
-            html += `
-                <details style="max-width:900px; margin:1.5rem auto 0;">
-                    <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">完整 Log Entry (Debug)</summary>
-                    <div style="background:var(--bg-panel); padding:1rem; border-radius:4px; margin-top:0.5rem; border:1px solid var(--border-color); max-height:400px; overflow-y:auto;">
-                        <pre>${escapeHTML(JSON.stringify(log, null, 2))}</pre>
-                    </div>
-                </details>
-            `;
-
-            gatewayDetailView.innerHTML = html;
-        }
-
-        // ======= Node-A-2 Drop Log View (DeBERTa) =======
-        function renderNodeA2Drop(log) {
-            emptyState.style.display = 'none';
-            pipelineView.style.display = 'none';
-            gatewayDetailView.style.display = 'block';
-
-            const blocked = isLogBlocked(log);
-            const score = log.score != null ? log.score.toFixed(4) : 'N/A';
-            const threshold = log.threshold != null ? log.threshold : 0.5;
-            const pct = Math.min(100, Math.max(0, (log.score || 0) * 100)).toFixed(1);
-            const barColor = blocked ? 'var(--danger)' : 'var(--success)';
-            const numChunks = log.num_chunks || 0;
-            const chunkScores = log.chunk_scores || [];
-
-            let chunkHTML = '';
-            chunkScores.forEach((cs, i) => {
-                const isInjection = cs.injection_score >= threshold;
-                const color = isInjection ? 'var(--danger)' : 'var(--success)';
-                const chunkPct = Math.min(100, Math.max(0, (cs.injection_score || 0) * 100)).toFixed(1);
-                chunkHTML += `<div style="padding:0.5rem 0; border-bottom:1px solid var(--border-color);">
-                    <span style="color:var(--text-muted);font-size:0.8rem;">Chunk ${cs.chunk_index != null ? cs.chunk_index : i}</span>
-                    <span style="color:${color}; font-weight:bold;"> ${escapeHTML(cs.label)}</span>
-                    <span style="color:var(--text-muted);"> score=${cs.score} injection_score=${cs.injection_score}</span>
-                    <div style="margin-top:0.3rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:6px; width:150px;">
-                        <div style="width:${chunkPct}%; height:100%; background:${color};"></div>
-                    </div>
-                </div>`;
-            });
-
-            const badgeClass = blocked ? 'badge-blocked' : 'badge-passed';
-            const badgeText = blocked ? '攔截' : '放行';
-            const labelBadgeClass = (log.label === 'INJECTION') ? 'badge-blocked' : 'badge-passed';
-            const inputColor = blocked ? 'var(--danger)' : 'var(--text-main)';
-
-            let html = `<div class="gateway-card">
-                <div class="field-row">
-                    <div class="field-label">Timestamp</div>
-                    <div class="field-value">${escapeHTML(log.timestamp || '-')}</div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">Request ID</div>
-                    <div class="field-value">${escapeHTML(log.request_id || '-')}</div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">Status</div>
-                    <div class="field-value"><span class="badge ${badgeClass}">${badgeText}</span></div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">User Input</div>
-                    <div class="field-value" style="color:${inputColor};">${escapeHTML(log.user_input || '-')}</div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">Label</div>
-                    <div class="field-value"><span class="badge ${labelBadgeClass}">${escapeHTML(log.label || '-')}</span></div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">DeBERTa Score</div>
-                    <div class="field-value">
-                        <span class="badge ${badgeClass}">${score}</span>
-                        &nbsp;/ threshold: ${threshold}
-                        <div style="margin-top:0.4rem; background:var(--bg-base); border-radius:4px; overflow:hidden; height:8px; width:200px;">
-                            <div style="width:${pct}%; height:100%; background:${barColor};"></div>
-                        </div>
-                        <div style="font-size:0.75rem; color:var(--text-muted);">${pct}% injection probability</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-label">Chunks (${numChunks})</div>
-                    <div class="field-value">
-                        ${chunkHTML || '無資料'}
                     </div>
                 </div>
             </div>`;

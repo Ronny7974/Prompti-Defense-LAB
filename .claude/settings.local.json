@@ -2,7 +2,15 @@
   "permissions": {
     "allow": [
       "Bash(curl:*)",
-      "Bash(docker exec:*)"
+      "Bash(docker exec:*)",
+      "Bash(python -c ' *)",
+      "Bash(python *)",
+      "Bash(docker compose *)",
+      "Bash(py -3 --version)",
+      "Read(//c/Users/Ronny/AppData/Local/Programs/**)",
+      "Read(//c//**)",
+      "Bash(py -3 -c \"import httpx; print\\('httpx ok'\\)\")",
+      "Bash(py *)"
     ]
   }
 }

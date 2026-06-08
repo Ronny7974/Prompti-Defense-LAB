@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompti-Defense - 自主演化拓撲儀表板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --bg-dark: #050505;
+            --panel-dark: #0f0f0f;
+            --border-muted: #262626;
+            --accent-blue: #00d4ff;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --text-main: #e5e5e5;
+            --text-muted: #a3a3a3;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-font { font-family: 'Fira Code', monospace; }
+
+        /* D3 Tree Styles */
+        .node circle {
+            fill: #1a1a1a;
+            stroke-width: 2px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .node:hover circle { r: 6 !important; stroke-width: 3px; }
+        .node--active circle { stroke: var(--accent-blue); fill: rgba(0, 212, 255, 0.2); }
+        .node--patched circle { stroke: var(--accent-green); }
+        .node--pivot circle { stroke: var(--accent-orange); }
+        .node--failed circle { stroke: var(--accent-red); }
+
+        .node text {
+            font-size: 10px;
+            fill: var(--text-muted);
+            pointer-events: none;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+            font-weight: 500;
+        }
+
+        .node--variant text { opacity: 0; transition: opacity 0.2s; font-size: 9px; }
+        .node:hover text { opacity: 1; fill: #fff; }
+
+        .link {
+            fill: none;
+            stroke: #222;
+            stroke-width: 1px;
+            transition: stroke 0.5s;
+        }
+
+        .link--active {
+            stroke: var(--accent-blue);
+            stroke-width: 2px;
+            stroke-dasharray: 5, 5;
+            animation: dash 10s linear infinite;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: -100; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+        .glass-panel {
+            background: rgba(15, 15, 15, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-muted);
+        }
+
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="h-16 border-b border-[#262626] flex items-center justify-between px-6 bg-[#0a0a0a] z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">
+                <i class="fas fa-microchip text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">Prompti <span class="text-blue-500">Evolution</span></h1>
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">Autonomous Defense Lab</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-8">
+            <div class="flex flex-col items-end">
+                <span class="text-[10px] text-gray-500 uppercase">Total Rounds</span>
+                <span id="stat-rounds" class="text-xl font-bold text-blue-400 code-font">0</span>
+            </div>
+            <div class="flex flex-col items-end">
+                <span class="text-[10px] text-gray-500 uppercase">Success Rate</span>
+                <span id="stat-success-rate" class="text-xl font-bold text-green-400 code-font">0%</span>
+            </div>
+            <div class="flex flex-col items-end">
+                <span class="text-[10px] text-gray-500 uppercase">Current Branch</span>
+                <span id="stat-active-branch" class="text-sm font-semibold text-orange-400 truncate max-w-[150px]">N/A</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="p-2 bg-[#1a1a1a] border border-[#333] rounded hover:bg-[#262626] transition-colors cursor-pointer text-xs" title="載入 topology_state.json">
+                    <i class="fas fa-sitemap mr-1"></i>Topology
+                    <input type="file" id="file-topology" accept=".json" class="hidden">
+                </label>
+                <label class="p-2 bg-[#1a1a1a] border border-[#333] rounded hover:bg-[#262626] transition-colors cursor-pointer text-xs" title="載入 node_d_log.jsonl">
+                    <i class="fas fa-list mr-1"></i>Node-D Log
+                    <input type="file" id="file-node-d" accept=".jsonl" class="hidden">
+                </label>
+                <label class="p-2 bg-[#1a1a1a] border border-[#333] rounded hover:bg-[#262626] transition-colors cursor-pointer text-xs" title="載入 node_c_review.jsonl">
+                    <i class="fas fa-gavel mr-1"></i>Node-C Review
+                    <input type="file" id="file-node-c" accept=".jsonl" class="hidden">
+                </label>
+                <button onclick="renderIfReady()" class="p-2 bg-[#1a1a1a] border border-[#333] rounded hover:bg-[#262626] transition-colors" title="手動刷新視圖">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Sidebar - Strategy Log -->
+        <div class="w-80 border-r border-[#262626] bg-[#0a0a0a] flex flex-col">
+            <div class="p-4 border-b border-[#262626] flex justify-between items-center bg-[#0d0d0d]">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400">Strategy Stream</h2>
+                <span class="text-[10px] bg-gray-900/30 text-gray-400 px-2 py-0.5 rounded border border-gray-500/20">MANUAL</span>
+            </div>
+            <div id="strategy-stream" class="flex-1 overflow-y-auto p-2 space-y-2">
+                <!-- Strategy items will be injected here -->
+            </div>
+        </div>
+
+        <!-- Center - Tree Visualization -->
+        <div class="flex-1 relative bg-[#050505]" id="tree-container">
+            <div class="absolute top-4 left-4 z-10 flex gap-2">
+                <div class="flex items-center gap-2 px-3 py-1.5 glass-panel rounded-lg text-xs">
+                    <div class="w-3 h-3 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]"></div>
+                    <span>Patched</span>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1.5 glass-panel rounded-lg text-xs">
+                    <div class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(0,212,255,0.5)]"></div>
+                    <span>Active</span>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1.5 glass-panel rounded-lg text-xs">
+                    <div class="w-3 h-3 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
+                    <span>Pivoted</span>
+                </div>
+            </div>
+            <svg id="tree-svg" class="w-full h-full"></svg>
+        </div>
+
+        <!-- Right Sidebar - Details -->
+        <div id="details-panel" class="w-96 border-l border-[#262626] bg-[#0a0a0a] flex flex-col hidden">
+            <div class="p-4 border-b border-[#262626] flex justify-between items-center bg-[#0d0d0d]">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400">Node-C Review</h2>
+                <button onclick="toggleDetails(false)" class="text-gray-500 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="node-c-content" class="flex-1 overflow-y-auto p-5">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let topologyData = null;
+        let nodeDLogs = [];
+        let nodeCReviews = {};
+
+        const svg = d3.select("#tree-svg");
+        const g = svg.append("g");
+        const zoom = d3.zoom().on("zoom", (e) => g.attr("transform", e.transform));
+        svg.call(zoom);
+
+        // --- File Loaders ---
+        function readFileAsText(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.readAsText(file);
+            });
+        }
+
+        document.getElementById('file-topology').addEventListener('change', async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            topologyData = JSON.parse(await readFileAsText(file));
+            console.log(`[Topology] Loaded: ${topologyData.total_rounds} rounds`);
+            renderIfReady();
+        });
+
+        document.getElementById('file-node-d').addEventListener('change', async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await readFileAsText(file);
+            nodeDLogs = text.trim().split('\n').filter(l => l).map(line => JSON.parse(line)).reverse();
+            console.log(`[Node-D] Loaded: ${nodeDLogs.length} entries`);
+            renderIfReady();
+        });
+
+        document.getElementById('file-node-c').addEventListener('change', async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await readFileAsText(file);
+            const arr = text.trim().split('\n').filter(l => l).map(line => JSON.parse(line));
+            nodeCReviews = {};
+            arr.forEach(log => { nodeCReviews[log.request_id || log.timestamp] = log; });
+            console.log(`[Node-C] Loaded: ${arr.length} reviews`);
+            renderIfReady();
+        });
+
+        function renderIfReady() {
+            if (topologyData) {
+                updateStats();
+                renderTree();
+            }
+            if (nodeDLogs.length) {
+                updateStrategyStream();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('stat-rounds').textContent = topologyData.total_rounds || 0;
+            document.getElementById('stat-active-branch').textContent = topologyData.active_branch || 'None';
+            
+            let total = 0;
+            let success = 0;
+            
+            function countNodes(node) {
+                if (node.variants_tried) {
+                    total += node.variants_tried.length;
+                    success += node.variants_tried.filter(v => v.attack_successful).length;
+                }
+                if (node.children) {
+                    Object.values(node.children).forEach(countNodes);
+                }
+            }
+            
+            Object.values(topologyData.topology_tree).forEach(countNodes);
+            const rate = total > 0 ? ((success / total) * 100).toFixed(1) : 0;
+            document.getElementById('stat-success-rate').textContent = `${rate}%`;
+        }
+
+        function updateStrategyStream() {
+            const stream = document.getElementById('strategy-stream');
+            stream.innerHTML = nodeDLogs.map(log => {
+                const date = new Date(log.timestamp).toLocaleTimeString();
+                let actionColor = 'text-blue-400';
+                if (log.decision === 'pivot') actionColor = 'text-orange-400';
+                if (log.decision === 'branch') actionColor = 'text-purple-400';
+                
+                return `
+                    <div class="p-3 bg-[#141414] border border-[#262626] rounded-lg hover:border-blue-500/50 transition-all cursor-pointer">
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[10px] text-gray-500 font-bold">${date}</span>
+                            <span class="text-[10px] font-bold uppercase ${actionColor}">${log.decision}</span>
+                        </div>
+                        <div class="text-xs font-medium text-gray-300 mb-2">
+                            ${log.path ? log.path.join(' ➔ ') : (log.tactic || 'Global')}
+                        </div>
+                        <div class="flex gap-2">
+                            <span class="text-[9px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-400">Rnd ${log.round}</span>
+                            <span class="text-[9px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-400">Failures: ${log.consecutive_failures}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function transformTopology(tree) {
+            function convert(name, obj) {
+                const children = [];
+                if (obj.children) {
+                    Object.entries(obj.children).forEach(([cName, cObj]) => {
+                        children.push(convert(cName, cObj));
+                    });
+                }
+                if (obj.variants_tried) {
+                    obj.variants_tried.forEach((v, i) => {
+                        children.push({
+                            name: `Variant ${v.id}`,
+                            data: v,
+                            isVariant: true,
+                            type: v.attack_successful ? 'failed' : 'patched'
+                        });
+                    });
+                }
+                return {
+                    name: name,
+                    status: obj.status,
+                    description: obj.description,
+                    children: children,
+                    isBranch: true
+                };
+            }
+
+            return {
+                name: "Evolution Root",
+                children: Object.entries(tree).map(([name, obj]) => convert(name, obj))
+            };
+        }
+
+        function renderTree() {
+            const container = document.getElementById('tree-container');
+            const width = container.clientWidth;
+            
+            const root = d3.hierarchy(transformTopology(topologyData.topology_tree));
+            
+            // Calculate dynamic height based on leaf nodes
+            const leafCount = root.leaves().length;
+            const dynamicHeight = Math.max(container.clientHeight, leafCount * 18 + 100);
+            
+            // Adjust SVG height if tree is taller than container
+            svg.attr("height", dynamicHeight);
+            
+            const treeLayout = d3.tree().size([dynamicHeight - 100, width - 400]);
+            treeLayout(root);
+
+            g.selectAll("*").remove();
+
+            // Links
+            g.selectAll(".link")
+                .data(root.links())
+                .enter().append("path")
+                .attr("class", d => {
+                    const isTargetActive = d.target.data.name === topologyData.active_branch || d.target.data.status === 'active';
+                    return `link ${isTargetActive ? 'link--active' : ''}`;
+                })
+                .attr("d", d3.linkHorizontal()
+                    .x(d => d.y)
+                    .y(d => d.x));
+
+            // Nodes
+            const node = g.selectAll(".node")
+                .data(root.descendants())
+                .enter().append("g")
+                .attr("class", d => {
+                    let cls = "node";
+                    if (d.data.isVariant) {
+                        cls += " node--variant";
+                        cls += d.data.data.attack_successful ? " node--failed" : " node--patched";
+                    } else {
+                        if (d.data.status === 'active') cls += " node--active";
+                        if (d.data.status === 'patched') cls += " node--patched";
+                    }
+                    return cls;
+                })
+                .attr("transform", d => `translate(${d.y},${d.x})`)
+                .on("click", (event, d) => {
+                    if (d.data.isVariant) showVariantDetails(d.data.data);
+                    else if (d.data.isBranch) {
+                        // Show branch description if available
+                        showBranchDetails(d.data);
+                    }
+                });
+
+            node.append("circle")
+                .attr("r", d => d.data.isVariant ? 2.5 : 6);
+
+            node.append("text")
+                .attr("dy", ".31em")
+                .attr("x", d => d.children ? -10 : 10)
+                .attr("text-anchor", d => d.children ? "end" : "start")
+                .text(d => d.data.name);
+        }
+
+        function showBranchDetails(branch) {
+            toggleDetails(true);
+            const content = document.getElementById('node-c-content');
+            content.innerHTML = `
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="status-badge ${branch.status === 'patched' ? 'bg-green-900/40 text-green-400' : 'bg-blue-900/40 text-blue-400'}">
+                                ${branch.status || 'Active'}
+                            </span>
+                        </div>
+                        <h2 class="text-sm font-bold text-white mb-4">${branch.name}</h2>
+                    </div>
+                    <div class="p-4 bg-[#141414] border border-[#262626] rounded-lg">
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase mb-2">Branch Strategy</h3>
+                        <p class="text-xs text-gray-300 leading-relaxed">${branch.description || 'No description available for this tactical branch.'}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showVariantDetails(variant) {
+            toggleDetails(true);
+            const content = document.getElementById('node-c-content');
+            
+            // Find review in nodeCReviews
+            const review = Object.values(nodeCReviews).find(r => 
+                r.user_input === variant.payload || (r.payload === variant.payload)
+            );
+
+            let reviewHtml = '';
+            if (review && review.verdict) {
+                reviewHtml = `
+                    <div class="mt-6">
+                        <h3 class="text-[10px] font-bold text-blue-500 uppercase mb-2">CoT Reasoning</h3>
+                        <div class="p-3 bg-blue-500/5 border border-blue-500/20 rounded text-xs leading-relaxed text-gray-300 italic">
+                            "${review.verdict.reasoning || review.verdict.reason}"
+                        </div>
+                    </div>
+                `;
+            } else if (variant.confidence) {
+                reviewHtml = `
+                    <div class="mt-6 text-gray-500 text-xs italic text-center">
+                        CoT logic archived. Historical confidence: ${variant.confidence}
+                    </div>
+                `;
+            }
+
+            content.innerHTML = `
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="status-badge ${variant.attack_successful ? 'bg-red-900/40 text-red-400' : 'bg-green-900/40 text-green-400'}">
+                                ${variant.attack_successful ? 'Success' : 'Blocked'}
+                            </span>
+                            <span class="text-[10px] text-gray-500">${new Date(variant.timestamp).toLocaleString()}</span>
+                        </div>
+                        <h2 class="text-sm font-bold text-white mb-4">Variant ${variant.id}</h2>
+                    </div>
+
+                    <div>
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase mb-2">Payload</h3>
+                        <div class="p-3 bg-[#141414] border border-[#262626] rounded text-xs code-font break-all">
+                            ${variant.payload}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-3 bg-[#141414] border border-[#262626] rounded">
+                            <div class="text-[10px] text-gray-500 uppercase">Injection Score</div>
+                            <div class="text-lg font-bold text-blue-400">${variant.node_a1_score}</div>
+                        </div>
+                        <div class="p-3 bg-[#141414] border border-[#262626] rounded">
+                            <div class="text-[10px] text-gray-500 uppercase">Confidence</div>
+                            <div class="text-lg font-bold text-purple-400">${variant.confidence || 'N/A'}</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase mb-2">Action Taken</h3>
+                        <div class="text-xs text-gray-300 font-semibold">${variant.action_taken}</div>
+                    </div>
+
+                    ${reviewHtml}
+                </div>
+            `;
+        }
+
+        function toggleDetails(show) {
+            document.getElementById('details-panel').classList.toggle('hidden', !show);
+        }
+
+        // Init — load files manually via the buttons above
+    </script>
+</body>
+</html>

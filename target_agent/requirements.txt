@@ -4,4 +4,3 @@ httpx
 pydantic
 chromadb==1.4.1
 sentence-transformers
-transformers
